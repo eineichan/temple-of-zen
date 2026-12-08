@@ -743,7 +743,6 @@
           <div class="row-label">Nature</div>
           <div class="chip-strip" id="ambientChips">
             <button class="chip" data-amb="auto" type="button">Auto</button>
-            <button class="chip" data-amb="crickets" type="button">🦗 Crickets</button>
             <button class="chip" data-amb="rain" type="button">☔ Rain</button>
             <button class="chip" data-amb="stream" type="button">🏞️ Stream</button>
             <button class="chip" data-amb="wind" type="button">🍃 Wind</button>
@@ -812,7 +811,7 @@
           free: true,
           rain: false,
           defaultTrack: 0,
-          defaultAmb: "crickets",
+          defaultAmb: "wind",
           occasional: "audio/distant_bell.mp3",
           occasionalMinSec: 32,
           occasionalMaxSec: 58,
@@ -875,20 +874,19 @@
       ];
 
       const TRACKS = [
-        { title: "Zen Temple — Stillness", src: "audio/bgm_zen.mp3?v=3" },
-        { title: "Felt Piano — Autumn Window (60BPM)", src: "audio/bgm_piano.mp3?v=3" },
-        { title: "Bamboo Rain — Quiet Strings (60BPM)", src: "audio/bgm_bamboo.mp3?v=3" },
-        { title: "Celtic Wind — Harp & Flute (60BPM)", src: "audio/bgm_celtic.mp3?v=3" },
-        { title: "Hot Spring — Winter Stillness (60BPM)", src: "audio/bgm_onsen.mp3?v=3" }
+        { title: "Zen Temple — Stillness", src: "audio/bgm_zen.mp3?v=4" },
+        { title: "Felt Piano — Autumn Window (60BPM)", src: "audio/bgm_piano.mp3?v=4" },
+        { title: "Bamboo Rain — Quiet Strings (60BPM)", src: "audio/bgm_bamboo.mp3?v=4" },
+        { title: "Celtic Wind — Harp & Flute (60BPM)", src: "audio/bgm_celtic.mp3?v=4" },
+        { title: "Hot Spring — Winter Stillness (60BPM)", src: "audio/bgm_onsen.mp3?v=4" }
       ];
 
       const AMBIENT_MAP = {
-        crickets: { name: "Crickets", src: "audio/crickets.mp3?v=3" },
-        rain: { name: "Rain", src: "audio/rain.mp3?v=3" },
-        stream: { name: "Stream", src: "audio/stream.mp3?v=3" },
-        wind: { name: "Wind", src: "audio/wind.mp3?v=3" },
-        suikinkutsu: { name: "Suikinkutsu", src: "audio/suikinkutsu.mp3?v=3" },
-        sea: { name: "Night Sea", src: "audio/sea.mp3?v=3" }
+        rain: { name: "Rain", src: "audio/rain.mp3?v=4" },
+        stream: { name: "Stream", src: "audio/stream.mp3?v=4" },
+        wind: { name: "Wind", src: "audio/wind.mp3?v=4" },
+        suikinkutsu: { name: "Suikinkutsu", src: "audio/suikinkutsu.mp3?v=4" },
+        sea: { name: "Night Sea", src: "audio/sea.mp3?v=4" }
       };
 
       const STORAGE_UNLOCK_KEY = "temple_of_zen_unlocked_v1";
