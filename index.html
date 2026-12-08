@@ -445,81 +445,48 @@
 
     .sliders-row {
       display: flex;
-      align-items: center;
-      justify-content: flex-end;
-      gap: 16px;
-      padding-top: 4px;
-      border-top: 1px solid rgba(240, 233, 220, 0.08);
-      transition: all 0.22s ease;
-    }
-
-    .sliders-row.is-expanded {
       flex-direction: column;
       align-items: stretch;
-      gap: 14px;
-      padding: 10px 4px 6px;
-      background: rgba(240, 233, 220, 0.04);
-      border-radius: 14px;
+      gap: 9px;
+      padding-top: 6px;
+      border-top: 1px solid rgba(240, 233, 220, 0.08);
     }
 
     .slider-group {
       display: flex;
       align-items: center;
-      gap: 8px;
-      font-size: 10px;
+      gap: 10px;
+      font-size: 11px;
       letter-spacing: 0.08em;
       text-transform: uppercase;
       color: var(--washi-dim);
-      cursor: pointer;
     }
 
-    .sliders-row.is-expanded .slider-group {
-      gap: 12px;
-      font-size: 12.5px;
-      color: var(--washi);
-      padding: 2px 6px;
-    }
-
-    .sliders-row.is-expanded .slider-group span {
-      width: 56px;
+    .slider-group span {
+      width: 52px;
       flex-shrink: 0;
     }
 
     input[type="range"] {
       -webkit-appearance: none;
       appearance: none;
-      width: 84px;
-      height: 4px;
-      background: rgba(240, 233, 220, 0.24);
-      border-radius: 999px;
-      outline: none;
-      transition: width 0.22s ease, height 0.22s ease;
-    }
-
-    .sliders-row.is-expanded input[type="range"] {
       width: 100%;
       flex: 1;
-      height: 8px;
-      background: rgba(240, 233, 220, 0.30);
+      height: 5px;
+      background: rgba(240, 233, 220, 0.26);
+      border-radius: 999px;
+      outline: none;
     }
 
     input[type="range"]::-webkit-slider-thumb {
       -webkit-appearance: none;
       appearance: none;
-      width: 14px;
-      height: 14px;
+      width: 20px;
+      height: 20px;
       border-radius: 50%;
       background: var(--washi);
       cursor: pointer;
       box-shadow: 0 0 8px rgba(0, 0, 0, 0.5);
-      transition: width 0.18s ease, height 0.18s ease, background 0.18s ease;
-    }
-
-    .sliders-row.is-expanded input[type="range"]::-webkit-slider-thumb {
-      width: 26px;
-      height: 26px;
-      background: var(--accent);
-      border: 2px solid #fff6e8;
     }
 
     /* Immersion mode (hide UI) */
@@ -1373,25 +1340,15 @@
         if (immersionTimer) clearTimeout(immersionTimer);
       });
 
-      // Volume sliders (expand on touch/click for easy adjustment)
-      const slidersRow = document.querySelector(".sliders-row");
-      let sliderShrinkTimer = null;
-      function expandSliders() {
-        slidersRow.classList.add("is-expanded");
-        clearTimeout(sliderShrinkTimer);
-        sliderShrinkTimer = setTimeout(() => slidersRow.classList.remove("is-expanded"), 2600);
-      }
-      slidersRow.addEventListener("pointerdown", (e) => { e.stopPropagation(); expandSliders(); });
+      // Volume sliders (static comfortable size, no dynamic expansion)
       document.getElementById("bgmSlider").addEventListener("input", (e) => {
         bgmMaster = parseFloat(e.target.value);
         applyVolumes();
-        expandSliders();
         resetImmersionTimer();
       });
       document.getElementById("ambientSlider").addEventListener("input", (e) => {
         ambientMaster = parseFloat(e.target.value);
         applyVolumes();
-        expandSliders();
         resetImmersionTimer();
       });
 
