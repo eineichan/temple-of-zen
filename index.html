@@ -731,9 +731,9 @@
           <div class="row-label">Music</div>
           <div class="chip-strip" id="trackChips">
             <button class="chip is-active" data-track="0" type="button">⛩️ Zen Temple</button>
-            <button class="chip" data-track="1" type="button">🎹 Felt Piano</button>
+            <button class="chip" data-track="1" type="button">🍁 Momiji</button>
             <button class="chip" data-track="2" type="button">🎋 Bamboo Rain</button>
-            <button class="chip" data-track="3" type="button">🌿 Celtic Wind</button>
+            <button class="chip" data-track="3" type="button">🍃 Wafu Celtic</button>
             <button class="chip" data-track="4" type="button">♨️ Hot Spring</button>
             <button class="chip" data-track="-1" type="button">No Music</button>
           </div>
@@ -807,7 +807,7 @@
           id: "karesansui",
           chipLabel: "🌙 Karesansui",
           name: "Moonlit Karesansui",
-          img: "images/karesansui.png",
+          img: "images/karesansui.png?v=5",
           free: true,
           rain: false,
           defaultTrack: 0,
@@ -874,23 +874,23 @@
       ];
 
       const TRACKS = [
-        { title: "Zen Temple — Stillness", src: "audio/bgm_zen.mp3?v=4" },
-        { title: "Felt Piano — Autumn Window (60BPM)", src: "audio/bgm_piano.mp3?v=4" },
-        { title: "Bamboo Rain — Quiet Strings (60BPM)", src: "audio/bgm_bamboo.mp3?v=4" },
-        { title: "Celtic Wind — Harp & Flute (60BPM)", src: "audio/bgm_celtic.mp3?v=4" },
-        { title: "Hot Spring — Winter Stillness (60BPM)", src: "audio/bgm_onsen.mp3?v=4" }
+        { title: "Zen Temple — Stillness", src: "audio/bgm_zen.mp3?v=5" },
+        { title: "Momiji — Autumn Felt Piano (60BPM)", src: "audio/bgm_piano.mp3?v=5" },
+        { title: "Bamboo Rain — Quiet Strings (60BPM)", src: "audio/bgm_bamboo.mp3?v=5" },
+        { title: "Wafu Celtic — Nostalgic Breeze (60BPM)", src: "audio/bgm_celtic.mp3?v=5" },
+        { title: "Hot Spring — Ryokan Night (60BPM)", src: "audio/bgm_onsen.mp3?v=5" }
       ];
 
       const AMBIENT_MAP = {
-        rain: { name: "Rain", src: "audio/rain.mp3?v=4" },
-        stream: { name: "Stream", src: "audio/stream.mp3?v=4" },
-        wind: { name: "Wind", src: "audio/wind.mp3?v=4" },
-        suikinkutsu: { name: "Suikinkutsu", src: "audio/suikinkutsu.mp3?v=4" },
-        sea: { name: "Night Sea", src: "audio/sea.mp3?v=4" }
+        rain: { name: "Rain", src: "audio/rain.mp3?v=5" },
+        stream: { name: "Stream", src: "audio/stream.mp3?v=5" },
+        wind: { name: "Wind", src: "audio/wind.mp3?v=5" },
+        suikinkutsu: { name: "Suikinkutsu", src: "audio/suikinkutsu.mp3?v=5" },
+        sea: { name: "Night Sea", src: "audio/sea.mp3?v=5" }
       };
 
       const STORAGE_UNLOCK_KEY = "temple_of_zen_unlocked_v1";
-      let unlocked = localStorage.getItem(STORAGE_UNLOCK_KEY) === "1";
+      let unlocked = true;
       let currentIndex = 0;
       let currentTrack = 0; // -1 = none
       let currentAmbMode = "none"; // "auto" | key | "none"
@@ -983,6 +983,30 @@
         activeAmbKey = null;
       }
 
+      function makeSeamlessLoopBuffer(ctx, rawBuf, xfSec = 2.0) {
+        const sr = rawBuf.sampleRate;
+        const trim = Math.min(Math.floor(0.15 * sr), Math.floor(rawBuf.length * 0.05));
+        const validLen = rawBuf.length - trim * 2;
+        if (validLen <= sr * 2) return rawBuf;
+        const xf = Math.min(Math.floor(xfSec * sr), Math.floor(validLen * 0.25));
+        const outLen = validLen - xf;
+        const outBuf = ctx.createBuffer(rawBuf.numberOfChannels, outLen, sr);
+        for (let ch = 0; ch < rawBuf.numberOfChannels; ch++) {
+          const src = rawBuf.getChannelData(ch);
+          const dst = outBuf.getChannelData(ch);
+          for (let i = 0; i < outLen; i++) {
+            dst[i] = src[trim + i];
+          }
+          for (let i = 0; i < xf; i++) {
+            const theta = (i / xf) * Math.PI * 0.5;
+            const wIn = Math.sin(theta);
+            const wOut = Math.cos(theta);
+            dst[i] = src[trim + i] * wIn + src[trim + outLen + i] * wOut;
+          }
+        }
+        return outBuf;
+      }
+
       async function playAmbSeamless(key) {
         const info = AMBIENT_MAP[key];
         if (!info) return;
@@ -1004,19 +1028,16 @@
           if (!buf) {
             const resp = await fetch(info.src);
             const arr = await resp.arrayBuffer();
-            buf = await audioCtx.decodeAudioData(arr);
+            const rawBuf = await audioCtx.decodeAudioData(arr);
+            buf = makeSeamlessLoopBuffer(audioCtx, rawBuf, 2.0);
             ambBuffers[key] = buf;
           }
           if (token !== ambLoadToken || !isPlaying || resolvedAmbientKey() !== key) return;
           const srcNode = audioCtx.createBufferSource();
           srcNode.buffer = buf;
           srcNode.loop = true;
-          if (buf.duration > 0.4) {
-            srcNode.loopStart = 0.06;
-            srcNode.loopEnd = buf.duration - 0.06;
-          }
           srcNode.connect(gain);
-          srcNode.start(0, buf.duration > 0.4 ? 0.06 : 0);
+          srcNode.start(0);
           ambSource = srcNode;
           activeAmbKey = key;
           applyVolumes();
