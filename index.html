@@ -90,32 +90,51 @@
       pointer-events: none;
     }
 
-    /* Enso breathing guide layer */
-    #ensoCanvas {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      pointer-events: none;
-      z-index: 3;
-      transition: opacity 0.9s ease;
-    }
-
-    #breathLabel {
+    /* Breathing guide ring (Totonoe Window style) */
+    .breath-guide {
       position: absolute;
       left: 50%;
-      top: calc(46% + min(18vh, 130px));
-      transform: translateX(-50%);
-      font-size: clamp(12px, 1.6vw, 15px);
-      font-weight: 300;
-      letter-spacing: 0.22em;
-      text-transform: uppercase;
-      color: var(--washi-soft);
-      pointer-events: none;
+      top: 44%;
+      transform: translate(-50%, -50%);
       z-index: 4;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
       opacity: 0;
       transition: opacity 0.6s ease;
-      text-shadow: 0 2px 12px rgba(0, 0, 0, 0.75);
+    }
+
+    .breath-guide.active {
+      opacity: 1;
+    }
+
+    .breath-circle {
+      width: 96px;
+      height: 96px;
+      border-radius: 50%;
+      border: 1px solid rgba(230, 184, 125, 0.48);
+      background: radial-gradient(circle, rgba(230, 184, 125, 0.16) 0%, rgba(230, 184, 125, 0.02) 70%);
+      box-shadow: 0 0 30px rgba(230, 184, 125, 0.15);
+      transform: scale(0.76);
+      opacity: 0.45;
+      will-change: transform, opacity;
+    }
+
+    .breath-label {
+      font-size: 12px;
+      letter-spacing: 0.22em;
+      color: rgba(244, 239, 230, 0.72);
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.9);
+      white-space: nowrap;
+    }
+
+    @media (max-width: 700px) {
+      .breath-circle {
+        width: 74px;
+        height: 74px;
+      }
     }
 
     /* Top bar: clock + scene title + Enso/Timer pills */
@@ -630,8 +649,10 @@
     <img id="bgImg" src="images/karesansui.png" alt="Temple window" />
     <canvas id="fxCanvas"></canvas>
     <div class="window-frame"></div>
-    <canvas id="ensoCanvas"></canvas>
-    <div id="breathLabel">Breathe in</div>
+    <div class="breath-guide" id="breathGuide">
+      <div class="breath-circle" id="breathCircle"></div>
+      <div class="breath-label" id="breathLabel">4s Inhale · 6s Exhale</div>
+    </div>
 
     <div class="top-bar">
       <div id="clockBox">
@@ -643,7 +664,7 @@
 
       <div class="top-actions">
         <div class="pill-group" aria-label="Breathing guide">
-          <button class="pill-btn active" data-breath="off" type="button">Enso Off</button>
+          <button class="pill-btn active" data-breath="off" type="button">Breath Off</button>
           <button class="pill-btn" data-breath="calm" type="button">Calm</button>
           <button class="pill-btn" data-breath="sleep" type="button">Sleep</button>
         </div>
@@ -999,8 +1020,8 @@
       const bgImg = document.getElementById("bgImg");
       const fxCanvas = document.getElementById("fxCanvas");
       const fxCtx = fxCanvas.getContext("2d");
-      const ensoCanvas = document.getElementById("ensoCanvas");
-      const eCtx = ensoCanvas.getContext("2d");
+      const breathGuide = document.getElementById("breathGuide");
+      const breathCircle = document.getElementById("breathCircle");
       const breathLabel = document.getElementById("breathLabel");
       const clockTimeEl = document.getElementById("clockTime");
       const sceneNameEl = document.getElementById("sceneName");
@@ -1146,10 +1167,9 @@
         breathStart = performance.now();
         breathBtns.forEach((b) => b.classList.toggle("active", b.dataset.breath === mode));
         if (mode === "off") {
-          breathLabel.style.opacity = "0";
-          eCtx.clearRect(0, 0, ensoCanvas.width, ensoCanvas.height);
+          breathGuide.classList.remove("active");
         } else {
-          breathLabel.style.opacity = "0.85";
+          breathGuide.classList.add("active");
         }
       }
       breathBtns.forEach((btn) => {
@@ -1239,7 +1259,7 @@
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
         const w = window.innerWidth;
         const h = window.innerHeight;
-        for (const c of [fxCanvas, ensoCanvas]) {
+        for (const c of [fxCanvas]) {
           c.width = w * dpr;
           c.height = h * dpr;
           c.style.width = w + "px";
@@ -1304,12 +1324,9 @@
         }
       }
 
-      // Draw Enso breathing circle (expands on inhale, contracts & closes on exhale)
-      function drawEnso(now) {
+      // Update breathing ring (Totonoe Window amber glow ring)
+      function updateBreathRing(now) {
         if (breathMode === "off") return;
-        const w = window.innerWidth;
-        const h = window.innerHeight;
-        eCtx.clearRect(0, 0, w, h);
 
         const inSec = 4;
         const holdSec = breathMode === "sleep" ? 7 : 0;
@@ -1324,53 +1341,36 @@
         }
 
         const pos = elapsed % cycleSec;
-        const cx = w * 0.5;
-        const cy = h * 0.42;
-        const baseR = Math.min(w, h) * 0.14;
-        const minR = baseR * 0.42;
-        const maxR = baseR * 1.16;
+        const minScale = 0.76;
+        const maxScale = 1.22;
+        const minAlpha = 0.45;
+        const maxAlpha = 0.92;
 
-        let radius = baseR;
-        let alpha = 0.78;
-        let blurSpread = 0;
+        let scale = minScale;
+        let alpha = minAlpha;
         let label = "Breathe in";
 
         if (pos < inSec) {
           const p = pos / inSec;
-          const ease = 1 - Math.pow(1 - p, 2.2);
-          radius = minR + (maxR - minR) * ease;
-          alpha = 0.30 + 0.56 * Math.min(1, p * 1.4);
+          const ease = 0.5 - 0.5 * Math.cos(Math.PI * p);
+          scale = minScale + (maxScale - minScale) * ease;
+          alpha = minAlpha + (maxAlpha - minAlpha) * ease;
           label = "Breathe in";
         } else if (pos < inSec + holdSec) {
-          const p = (pos - inSec) / holdSec;
-          radius = maxR + Math.sin(p * Math.PI) * 3;
-          alpha = 0.86 - 0.06 * Math.sin(p * Math.PI);
+          scale = maxScale;
+          alpha = maxAlpha;
           label = "Hold";
         } else {
           const p = (pos - inSec - holdSec) / outSec;
           const ease = 0.5 - 0.5 * Math.cos(Math.PI * p);
-          radius = maxR - (maxR - minR) * ease;
-          alpha = 0.86 * (1 - Math.pow(p, 1.5));
-          blurSpread = p * 6;
+          scale = maxScale - (maxScale - minScale) * ease;
+          alpha = maxAlpha - (maxAlpha - minAlpha) * ease;
           label = "Breathe out";
         }
 
+        breathCircle.style.transform = `scale(${scale.toFixed(4)})`;
+        breathCircle.style.opacity = alpha.toFixed(4);
         if (breathLabel.textContent !== label) breathLabel.textContent = label;
-        breathLabel.style.opacity = String(Math.max(0, Math.min(1, alpha + 0.12)));
-
-        const startAng = -Math.PI * 0.68;
-        const arcSpan = Math.PI * 1.86;
-        eCtx.save();
-        eCtx.lineCap = "round";
-        const layers = blurSpread > 0.5 ? 3 : 2;
-        for (let l = 0; l < layers; l++) {
-          eCtx.beginPath();
-          eCtx.arc(cx, cy, Math.max(4, radius + l * (blurSpread * 0.3)), startAng, startAng + arcSpan);
-          eCtx.strokeStyle = `rgba(240, 233, 220, ${alpha * (l === 0 ? 0.82 : 0.22)})`;
-          eCtx.lineWidth = (l === 0 ? 7.0 : 12 + blurSpread) * Math.min(1.2, Math.max(0.75, baseR / 100));
-          eCtx.stroke();
-        }
-        eCtx.restore();
       }
 
       let lastFrame = performance.now();
@@ -1378,7 +1378,7 @@
         const dt = Math.min(0.05, (now - lastFrame) / 1000);
         lastFrame = now;
         drawFX(window.innerWidth, window.innerHeight, now, dt);
-        drawEnso(now);
+        updateBreathRing(now);
         requestAnimationFrame(frame);
       }
 
