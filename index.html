@@ -500,6 +500,13 @@
       transform: translateY(8px);
     }
 
+    /* The faded dock keeps its own pointer-events:auto, so it still swallows
+       taps over its whole area (full width on phones). Drop it while hidden so
+       a tap in the bottom third reaches the scene and brings the dock back. */
+    body.immersed .dock {
+      pointer-events: none;
+    }
+
     body.immersed #clockBox {
       opacity: 0.72;
     }
@@ -1438,9 +1445,17 @@
 
       appEl.addEventListener("pointerdown", (e) => {
         if (!entered) return;
-        if (e.target.closest(".dock-wrap, .top-bar, .unlock-modal")) return;
+        const immersed = document.body.classList.contains("immersed");
         const inBottomThird = e.clientY >= window.innerHeight * 0.65;
-        if (document.body.classList.contains("immersed")) {
+        if (e.target.closest(".dock-wrap, .top-bar, .unlock-modal")) {
+          // Visible UI: a tap there never hides the dock. A hidden dock that
+          // still caught a tap in the bottom third reopens itself.
+          if (immersed && inBottomThird) {
+            document.body.classList.remove("immersed");
+          }
+          return;
+        }
+        if (immersed) {
           if (inBottomThird) {
             document.body.classList.remove("immersed");
           }
