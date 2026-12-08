@@ -448,8 +448,18 @@
       align-items: center;
       justify-content: flex-end;
       gap: 16px;
-      padding-top: 2px;
+      padding-top: 4px;
       border-top: 1px solid rgba(240, 233, 220, 0.08);
+      transition: all 0.22s ease;
+    }
+
+    .sliders-row.is-expanded {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 14px;
+      padding: 10px 4px 6px;
+      background: rgba(240, 233, 220, 0.04);
+      border-radius: 14px;
     }
 
     .slider-group {
@@ -460,27 +470,56 @@
       letter-spacing: 0.08em;
       text-transform: uppercase;
       color: var(--washi-dim);
+      cursor: pointer;
+    }
+
+    .sliders-row.is-expanded .slider-group {
+      gap: 12px;
+      font-size: 12.5px;
+      color: var(--washi);
+      padding: 2px 6px;
+    }
+
+    .sliders-row.is-expanded .slider-group span {
+      width: 56px;
+      flex-shrink: 0;
     }
 
     input[type="range"] {
       -webkit-appearance: none;
       appearance: none;
       width: 84px;
-      height: 2px;
+      height: 4px;
       background: rgba(240, 233, 220, 0.24);
-      border-radius: 2px;
+      border-radius: 999px;
       outline: none;
+      transition: width 0.22s ease, height 0.22s ease;
+    }
+
+    .sliders-row.is-expanded input[type="range"] {
+      width: 100%;
+      flex: 1;
+      height: 8px;
+      background: rgba(240, 233, 220, 0.30);
     }
 
     input[type="range"]::-webkit-slider-thumb {
       -webkit-appearance: none;
       appearance: none;
-      width: 12px;
-      height: 12px;
+      width: 14px;
+      height: 14px;
       border-radius: 50%;
       background: var(--washi);
       cursor: pointer;
       box-shadow: 0 0 8px rgba(0, 0, 0, 0.5);
+      transition: width 0.18s ease, height 0.18s ease, background 0.18s ease;
+    }
+
+    .sliders-row.is-expanded input[type="range"]::-webkit-slider-thumb {
+      width: 26px;
+      height: 26px;
+      background: var(--accent);
+      border: 2px solid #fff6e8;
     }
 
     /* Immersion mode (hide UI) */
@@ -776,7 +815,7 @@
           <div class="chip-strip" id="ambientChips">
             <button class="chip" data-amb="auto" type="button">Auto</button>
             <button class="chip" data-amb="rain" type="button">☔ Rain</button>
-            <button class="chip" data-amb="stream" type="button">🏞️ Stream</button>
+            <button class="chip" data-amb="stream" type="button">🏞️ Water</button>
             <button class="chip" data-amb="wind" type="button">🍃 Wind</button>
             <button class="chip" data-amb="suikinkutsu" type="button">💧 Suikinkutsu</button>
             <button class="chip" data-amb="sea" type="button">🌊 Night Sea</button>
@@ -915,7 +954,7 @@
 
       const AMBIENT_MAP = {
         rain: { name: "Rain", src: "audio/rain.mp3?v=5" },
-        stream: { name: "Stream", src: "audio/stream.mp3?v=5" },
+        stream: { name: "Water", src: "audio/stream.mp3?v=5" },
         wind: { name: "Wind", src: "audio/wind.mp3?v=5" },
         suikinkutsu: { name: "Suikinkutsu", src: "audio/suikinkutsu.mp3?v=5" },
         sea: { name: "Night Sea", src: "audio/sea.mp3?v=5" }
@@ -1334,15 +1373,25 @@
         if (immersionTimer) clearTimeout(immersionTimer);
       });
 
-      // Volume sliders
+      // Volume sliders (expand on touch/click for easy adjustment)
+      const slidersRow = document.querySelector(".sliders-row");
+      let sliderShrinkTimer = null;
+      function expandSliders() {
+        slidersRow.classList.add("is-expanded");
+        clearTimeout(sliderShrinkTimer);
+        sliderShrinkTimer = setTimeout(() => slidersRow.classList.remove("is-expanded"), 2600);
+      }
+      slidersRow.addEventListener("pointerdown", (e) => { e.stopPropagation(); expandSliders(); });
       document.getElementById("bgmSlider").addEventListener("input", (e) => {
         bgmMaster = parseFloat(e.target.value);
         applyVolumes();
+        expandSliders();
         resetImmersionTimer();
       });
       document.getElementById("ambientSlider").addEventListener("input", (e) => {
         ambientMaster = parseFloat(e.target.value);
         applyVolumes();
+        expandSliders();
         resetImmersionTimer();
       });
 
