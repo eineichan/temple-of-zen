@@ -248,19 +248,46 @@
       pointer-events: auto;
       width: 100%;
       max-width: 840px;
-      max-height: calc(100vh - 86px);
-      max-height: calc(100dvh - 86px);
+      max-height: 46vh;
+      max-height: 46dvh;
       overflow-y: auto;
       border-radius: 22px;
       border: 1px solid var(--panel-border);
       background: var(--panel-bg);
       backdrop-filter: blur(22px);
       -webkit-backdrop-filter: blur(22px);
-      padding: 12px 14px 13px;
+      padding: 11px 14px 12px;
       display: flex;
       flex-direction: column;
       gap: 9px;
       box-shadow: 0 18px 46px rgba(0, 0, 0, 0.55);
+    }
+
+    .dock-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      padding: 3px;
+      border-radius: 14px;
+      background: rgba(240, 233, 220, 0.05);
+      border: 1px solid rgba(240, 233, 220, 0.10);
+    }
+
+    .dock-tab {
+      border: none;
+      background: transparent;
+      color: var(--washi-dim);
+      font-size: 13px;
+      font-weight: 500;
+      padding: 9px 10px;
+      border-radius: 11px;
+      cursor: pointer;
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+
+    .dock-tab.is-active {
+      background: rgba(230, 188, 132, 0.20);
+      color: #fff6e8;
     }
 
     .dock-main {
@@ -364,18 +391,17 @@
     }
 
     .row-group {
-      display: flex;
+      display: none;
       align-items: center;
       gap: 8px;
     }
 
+    .row-group.is-open {
+      display: flex;
+    }
+
     .row-label {
-      flex-shrink: 0;
-      width: 48px;
-      font-size: 10px;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      color: var(--washi-dim);
+      display: none;
     }
 
     .chip-strip {
@@ -391,13 +417,13 @@
       display: inline-flex;
       align-items: center;
       gap: 5px;
-      min-height: 36px;
-      padding: 8px 13px;
+      min-height: 42px;
+      padding: 10px 16px;
       border-radius: 999px;
       border: 1px solid rgba(240, 233, 220, 0.16);
       background: rgba(240, 233, 220, 0.06);
       color: var(--washi-soft);
-      font-size: 12.5px;
+      font-size: 13.5px;
       line-height: 1;
       cursor: pointer;
       transition: background 0.25s ease, border-color 0.25s ease, color 0.25s ease, transform 0.12s ease;
@@ -722,12 +748,18 @@
           <button class="hide-btn" id="hideUiBtn" type="button">Window</button>
         </div>
 
-        <div class="row-group">
+        <div class="dock-tabs" id="dockTabs">
+          <button class="dock-tab is-active" data-tab="window" type="button">🪟 Window</button>
+          <button class="dock-tab" data-tab="music" type="button">🎵 Music</button>
+          <button class="dock-tab" data-tab="nature" type="button">🌿 Nature</button>
+        </div>
+
+        <div class="row-group is-open" data-panel="window">
           <div class="row-label">Window</div>
           <div class="chip-strip" id="windowChips"></div>
         </div>
 
-        <div class="row-group">
+        <div class="row-group" data-panel="music">
           <div class="row-label">Music</div>
           <div class="chip-strip" id="trackChips">
             <button class="chip is-active" data-track="0" type="button">⛩️ Zen Temple</button>
@@ -739,7 +771,7 @@
           </div>
         </div>
 
-        <div class="row-group">
+        <div class="row-group" data-panel="nature">
           <div class="row-label">Nature</div>
           <div class="chip-strip" id="ambientChips">
             <button class="chip" data-amb="auto" type="button">Auto</button>
@@ -1256,6 +1288,16 @@
       });
 
       // Play / Pause toggle
+      document.getElementById("dockTabs").addEventListener("click", (e) => {
+        e.stopPropagation();
+        const btn = e.target.closest("[data-tab]");
+        if (!btn) return;
+        const tab = btn.dataset.tab;
+        document.querySelectorAll("#dockTabs .dock-tab").forEach(b => b.classList.toggle("is-active", b === btn));
+        document.querySelectorAll(".row-group[data-panel]").forEach(p => p.classList.toggle("is-open", p.dataset.panel === tab));
+        resetImmersionTimer();
+      });
+
       document.getElementById("playToggle").addEventListener("click", (e) => {
         e.stopPropagation();
         isPlaying = !isPlaying;
