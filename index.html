@@ -45,6 +45,23 @@
       height: 100%;
       overflow: hidden;
       background: var(--ink);
+      transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    #app.is-rotated {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      width: 100vh;
+      height: 100vw;
+      transform: translate(-50%, -50%) rotate(90deg);
+    }
+
+    @supports (width: 100dvh) {
+      #app.is-rotated {
+        width: 100dvh;
+        height: 100dvw;
+      }
     }
 
     /* Background generated window image */
@@ -231,6 +248,9 @@
       pointer-events: auto;
       width: 100%;
       max-width: 780px;
+      max-height: calc(100vh - 86px);
+      max-height: calc(100dvh - 86px);
+      overflow-y: auto;
       border-radius: 22px;
       border: 1px solid var(--panel-border);
       background: var(--panel-bg);
@@ -695,6 +715,7 @@
             <span class="rin-ripple" id="rinRipple"></span>
             <span>🔔 Chime</span>
           </button>
+          <button class="hide-btn" id="rotateBtn" type="button" aria-label="Rotate screen" title="Switch Portrait / Landscape">↻</button>
           <button class="hide-btn" id="hideUiBtn" type="button">Window</button>
         </div>
 
@@ -761,6 +782,7 @@
           <li>• Rain Moss Garden &amp; Shishi-odoshi</li>
           <li>• Tea Garden with Suikinkutsu</li>
           <li>• Bamboo Grove in Rain</li>
+          <li>• Snowy Hot Spring (Winter Onsen)</li>
         </ul>
         <button class="modal-primary" id="unlockConfirmBtn" type="button">Unlock All Windows (Prototype)</button>
         <br />
@@ -829,6 +851,21 @@
           occasionalMinSec: 18,
           occasionalMaxSec: 36,
           occasionalVol: 0.48
+        },
+        {
+          id: "onsen",
+          chipLabel: "♨️ Hot Spring",
+          name: "Snowy Hot Spring",
+          img: "images/onsen.png",
+          free: false,
+          rain: false,
+          snow: true,
+          defaultTrack: 0,
+          defaultAmb: "wind",
+          occasional: "audio/distant_bell.mp3",
+          occasionalMinSec: 36,
+          occasionalMaxSec: 65,
+          occasionalVol: 0.38
         }
       ];
 
@@ -1237,7 +1274,17 @@
           }
         }, 8000);
       }
-      document.getElementById("app").addEventListener("pointerdown", () => {
+      const appEl = document.getElementById("app");
+      const rotateBtn = document.getElementById("rotateBtn");
+      rotateBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const rotated = appEl.classList.toggle("is-rotated");
+        rotateBtn.classList.toggle("active", rotated);
+        setTimeout(resizeCanvases, 60);
+        resetImmersionTimer();
+      });
+
+      appEl.addEventListener("pointerdown", () => {
         if (!entered) return;
         if (document.body.classList.contains("immersed")) {
           resetImmersionTimer();
@@ -1257,8 +1304,8 @@
       // Resize canvases
       function resizeCanvases() {
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        const w = window.innerWidth;
-        const h = window.innerHeight;
+        const w = appEl.clientWidth || window.innerWidth;
+        const h = appEl.clientHeight || window.innerHeight;
         for (const c of [fxCanvas]) {
           c.width = w * dpr;
           c.height = h * dpr;
@@ -1289,11 +1336,22 @@
         alpha: 0.08 + Math.random() * 0.16
       }));
 
+      const snowflakes = Array.from({ length: 55 }, () => ({
+        x: Math.random(),
+        y: Math.random(),
+        r: 1.0 + Math.random() * 1.8,
+        vy: 0.028 + Math.random() * 0.036,
+        vx: (Math.random() - 0.5) * 0.014,
+        alpha: 0.22 + Math.random() * 0.42,
+        phase: Math.random() * Math.PI * 2
+      }));
+
       function drawFX(w, h, now, dt) {
         fxCtx.clearRect(0, 0, w, h);
         if (reduceMotion) return;
 
-        const isRain = SCENES[currentIndex].rain || resolvedAmbientKey() === "rain";
+        const scene = SCENES[currentIndex];
+        const isRain = scene.rain || resolvedAmbientKey() === "rain";
         if (isRain) {
           fxCtx.strokeStyle = "rgba(215, 226, 238, 0.24)";
           fxCtx.lineWidth = 1;
@@ -1308,6 +1366,18 @@
             fxCtx.stroke();
           }
           fxCtx.globalAlpha = 1;
+        } else if (scene.snow) {
+          for (const s of snowflakes) {
+            s.y += s.vy * dt;
+            s.x += (s.vx + Math.sin(now * 0.0008 + s.phase) * 0.008) * dt;
+            if (s.y > 1.05) { s.y = -0.05; s.x = Math.random(); }
+            if (s.x < 0) s.x = 1;
+            if (s.x > 1) s.x = 0;
+            fxCtx.fillStyle = `rgba(232, 240, 250, ${s.alpha})`;
+            fxCtx.beginPath();
+            fxCtx.arc(s.x * w, s.y * h, s.r, 0, Math.PI * 2);
+            fxCtx.fill();
+          }
         } else {
           for (const p of particles) {
             p.x += p.vx * dt;
@@ -1377,7 +1447,7 @@
       function frame(now) {
         const dt = Math.min(0.05, (now - lastFrame) / 1000);
         lastFrame = now;
-        drawFX(window.innerWidth, window.innerHeight, now, dt);
+        drawFX(appEl.clientWidth || window.innerWidth, appEl.clientHeight || window.innerHeight, now, dt);
         updateBreathRing(now);
         requestAnimationFrame(frame);
       }
