@@ -1,0 +1,1571 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Temple of Zen</title>
+  <style>
+    :root {
+      --ink: #0b0e13;
+      --indigo: #121824;
+      --washi: #e8e1d3;
+      --washi-soft: rgba(232, 225, 211, 0.72);
+      --washi-dim: rgba(232, 225, 211, 0.42);
+      --washi-faint: rgba(232, 225, 211, 0.14);
+      --wood: #171411;
+      --panel-bg: rgba(14, 18, 26, 0.56);
+      --panel-border: rgba(232, 225, 211, 0.16);
+      --transition-ui: opacity 0.9s cubic-bezier(0.22, 1, 0.36, 1), transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--ink);
+      color: var(--washi);
+      font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", "Segoe UI", sans-serif;
+      font-weight: 300;
+      letter-spacing: 0.04em;
+    }
+
+    #app {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--ink);
+    }
+
+    /* Main scene canvas */
+    #sceneCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* Subtle architectural shoji/wood window frame vignette */
+    .window-frame {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      box-shadow:
+        inset 0 0 0 max(10px, 1.4vw) rgba(11, 13, 16, 0.92),
+        inset 0 0 80px rgba(6, 8, 12, 0.72);
+      z-index: 2;
+    }
+
+    .window-frame::before {
+      content: "";
+      position: absolute;
+      inset: max(10px, 1.4vw);
+      border: 1px solid rgba(232, 225, 211, 0.08);
+      pointer-events: none;
+    }
+
+    /* Enso breathing guide layer */
+    #ensoCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 3;
+      transition: opacity 1.2s ease;
+    }
+
+    #breathLabel {
+      position: absolute;
+      left: 50%;
+      top: calc(50% + min(18vh, 130px));
+      transform: translateX(-50%);
+      font-size: clamp(12px, 1.6vw, 15px);
+      font-weight: 300;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--washi-soft);
+      pointer-events: none;
+      z-index: 4;
+      opacity: 0;
+      transition: opacity 0.8s ease;
+      text-shadow: 0 2px 12px rgba(0, 0, 0, 0.65);
+    }
+
+    /* Subtle clock */
+    #clockBox {
+      position: absolute;
+      top: max(22px, calc(env(safe-area-inset-top) + 18px));
+      left: max(26px, calc(env(safe-area-inset-left) + 24px));
+      z-index: 5;
+      pointer-events: none;
+      transition: var(--transition-ui);
+    }
+
+    #clockTime {
+      font-size: clamp(22px, 3vw, 34px);
+      font-weight: 200;
+      letter-spacing: 0.08em;
+      color: rgba(232, 225, 211, 0.68);
+      line-height: 1;
+    }
+
+    #sceneTitle {
+      margin-top: 6px;
+      font-size: clamp(11px, 1.2vw, 13px);
+      font-weight: 300;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--washi-dim);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* Top right controls */
+    .top-right-controls {
+      position: absolute;
+      top: max(20px, calc(env(safe-area-inset-top) + 16px));
+      right: max(24px, calc(env(safe-area-inset-right) + 22px));
+      z-index: 6;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      transition: var(--transition-ui);
+    }
+
+    .icon-btn {
+      position: relative;
+      height: 36px;
+      padding: 0 14px;
+      border-radius: 999px;
+      border: 1px solid var(--panel-border);
+      background: var(--panel-bg);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      color: var(--washi-soft);
+      font-size: 12px;
+      font-weight: 300;
+      letter-spacing: 0.08em;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      cursor: pointer;
+      transition: background 0.3s ease, border-color 0.3s ease, color 0.3s ease;
+    }
+
+    .icon-btn:hover, .icon-btn.active {
+      background: rgba(232, 225, 211, 0.14);
+      border-color: rgba(232, 225, 211, 0.34);
+      color: var(--washi);
+    }
+
+    .icon-btn svg {
+      width: 14px;
+      height: 14px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.5;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    /* Rin bell ripple */
+    .rin-ripple {
+      position: absolute;
+      inset: -4px;
+      border-radius: 999px;
+      border: 1px solid rgba(232, 225, 211, 0.55);
+      pointer-events: none;
+      opacity: 0;
+    }
+    .rin-ripple.ringing {
+      animation: rinPulse 2.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    @keyframes rinPulse {
+      0% { transform: scale(1); opacity: 0.7; }
+      100% { transform: scale(2.1); opacity: 0; }
+    }
+
+    /* Bottom bar */
+    .bottom-bar {
+      position: absolute;
+      left: max(22px, calc(env(safe-area-inset-left) + 20px));
+      right: max(22px, calc(env(safe-area-inset-right) + 20px));
+      bottom: max(18px, calc(env(safe-area-inset-bottom) + 16px));
+      z-index: 6;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      transition: var(--transition-ui);
+    }
+
+    .sliders-panel {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 14px;
+      padding: 9px 14px;
+      border-radius: 14px;
+      border: 1px solid var(--panel-border);
+      background: var(--panel-bg);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+
+    .slider-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--washi-dim);
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 78px;
+      height: 2px;
+      background: rgba(232, 225, 211, 0.25);
+      border-radius: 2px;
+      outline: none;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--washi);
+      cursor: pointer;
+      box-shadow: 0 0 8px rgba(0, 0, 0, 0.5);
+    }
+
+    /* Scene dots */
+    .dots-nav {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--panel-border);
+      background: var(--panel-bg);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+
+    .dot-btn {
+      position: relative;
+      width: 10px;
+      height: 10px;
+      padding: 0;
+      border: none;
+      border-radius: 50%;
+      background: rgba(232, 225, 211, 0.28);
+      cursor: pointer;
+      transition: transform 0.35s ease, background 0.35s ease;
+    }
+
+    .dot-btn.active {
+      background: var(--washi);
+      transform: scale(1.25);
+    }
+
+    .dot-btn.locked::after {
+      content: "";
+      position: absolute;
+      right: -3px;
+      top: -3px;
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: rgba(232, 225, 211, 0.65);
+      border: 1px solid var(--ink);
+    }
+
+    /* Breath & Timer compact cluster */
+    .right-cluster {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .pill-group {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px;
+      border-radius: 999px;
+      border: 1px solid var(--panel-border);
+      background: var(--panel-bg);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+
+    .pill-btn {
+      border: none;
+      background: transparent;
+      color: var(--washi-dim);
+      font-size: 11px;
+      font-weight: 300;
+      letter-spacing: 0.06em;
+      padding: 5px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background 0.3s ease, color 0.3s ease;
+    }
+
+    .pill-btn.active {
+      background: rgba(232, 225, 211, 0.16);
+      color: var(--washi);
+    }
+
+    /* Immersion mode (hide UI after 5s) */
+    body.immersed .top-right-controls,
+    body.immersed .bottom-bar,
+    body.immersed #clockBox {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    /* Tap to enter overlay */
+    #enterOverlay {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: radial-gradient(circle at 50% 45%, #161d2b 0%, #0b0e13 75%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      cursor: pointer;
+      transition: opacity 1.1s ease, visibility 1.1s ease;
+      padding: 24px;
+    }
+
+    #enterOverlay.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .enter-enso {
+      width: 84px;
+      height: 84px;
+      margin-bottom: 24px;
+      opacity: 0.75;
+    }
+
+    .enter-title {
+      font-size: clamp(24px, 4vw, 34px);
+      font-weight: 200;
+      letter-spacing: 0.24em;
+      text-transform: uppercase;
+      color: var(--washi);
+      margin: 0 0 12px;
+    }
+
+    .enter-sub {
+      font-size: 12px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--washi-dim);
+      margin: 0 0 36px;
+    }
+
+    .enter-tap {
+      font-size: 12px;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--washi-soft);
+      padding: 10px 26px;
+      border: 1px solid rgba(232, 225, 211, 0.28);
+      border-radius: 999px;
+      background: rgba(232, 225, 211, 0.04);
+    }
+
+    /* Paywall mock modal */
+    #unlockModal {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background: rgba(8, 10, 14, 0.72);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.4s ease, visibility 0.4s ease;
+    }
+
+    #unlockModal.open {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 390px;
+      padding: 30px 26px 24px;
+      border-radius: 20px;
+      border: 1px solid rgba(232, 225, 211, 0.2);
+      background: linear-gradient(180deg, rgba(22, 28, 40, 0.96) 0%, rgba(12, 15, 21, 0.98) 100%);
+      text-align: center;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+    }
+
+    .modal-kicker {
+      font-size: 11px;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--washi-dim);
+      margin-bottom: 10px;
+    }
+
+    .modal-title {
+      font-size: 20px;
+      font-weight: 300;
+      letter-spacing: 0.06em;
+      color: var(--washi);
+      margin: 0 0 10px;
+    }
+
+    .modal-price {
+      font-size: 14px;
+      color: var(--washi-soft);
+      margin: 0 0 18px;
+    }
+
+    .modal-list {
+      text-align: left;
+      margin: 0 0 22px;
+      padding: 14px 16px;
+      border-radius: 12px;
+      background: rgba(232, 225, 211, 0.05);
+      border: 1px solid rgba(232, 225, 211, 0.08);
+      font-size: 12.5px;
+      line-height: 1.7;
+      color: var(--washi-soft);
+      list-style: none;
+    }
+
+    .modal-primary {
+      width: 100%;
+      padding: 12px 18px;
+      border-radius: 999px;
+      border: 1px solid rgba(232, 225, 211, 0.4);
+      background: rgba(232, 225, 211, 0.16);
+      color: var(--washi);
+      font-size: 13px;
+      letter-spacing: 0.08em;
+      cursor: pointer;
+      margin-bottom: 10px;
+    }
+
+    .modal-secondary {
+      background: none;
+      border: none;
+      color: var(--washi-dim);
+      font-size: 12px;
+      letter-spacing: 0.1em;
+      padding: 8px 14px;
+      cursor: pointer;
+    }
+
+    /* Sleep dark curtain */
+    #sleepCurtain {
+      position: fixed;
+      inset: 0;
+      z-index: 35;
+      background: #040507;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: opacity 2.5s ease, visibility 2.5s ease;
+    }
+
+    #sleepCurtain.active {
+      opacity: 0.96;
+      visibility: visible;
+      pointer-events: auto;
+    }
+
+    #sleepCurtain span {
+      font-size: 11px;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: rgba(232, 225, 211, 0.26);
+    }
+
+    /* Portrait & narrow phone adjustments */
+    @media (max-width: 740px) {
+      .bottom-bar {
+        flex-direction: column;
+        align-items: center;
+        gap: 10px;
+      }
+      .sliders-panel {
+        width: 100%;
+        justify-content: space-between;
+        padding: 8px 12px;
+      }
+      input[type="range"] {
+        width: 68px;
+      }
+      .right-cluster {
+        width: 100%;
+        justify-content: center;
+      }
+      .dots-nav {
+        order: -1;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <canvas id="sceneCanvas"></canvas>
+    <div class="window-frame"></div>
+    <canvas id="ensoCanvas"></canvas>
+    <div id="breathLabel">Breathe in</div>
+
+    <div id="clockBox">
+      <div id="clockTime">00:00</div>
+      <div id="sceneTitle">
+        <span id="sceneName">Moonlit Karesansui</span>
+        <span id="lockBadge" style="display:none; opacity:0.75;">
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <rect x="3" y="11" width="18" height="11" rx="2"></rect>
+            <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+          </svg>
+        </span>
+      </div>
+    </div>
+
+    <div class="top-right-controls">
+      <button class="icon-btn" id="rinBtn" type="button" aria-label="Ring rin bell">
+        <span class="rin-ripple" id="rinRipple"></span>
+        <svg viewBox="0 0 24 24">
+          <path d="M4 12a8 8 0 0 0 16 0H4z"></path>
+          <path d="M7 20h10"></path>
+        </svg>
+        <span>Rin Bell</span>
+      </button>
+    </div>
+
+    <div class="bottom-bar">
+      <div class="sliders-panel">
+        <label class="slider-group">
+          <span>Ambient</span>
+          <input id="ambientSlider" type="range" min="0" max="1" step="0.01" value="0.72" />
+        </label>
+        <label class="slider-group">
+          <span>BGM</span>
+          <input id="bgmSlider" type="range" min="0" max="1" step="0.01" value="0.28" />
+        </label>
+      </div>
+
+      <div class="dots-nav" id="dotsNav" aria-label="Switch temple window"></div>
+
+      <div class="right-cluster">
+        <div class="pill-group" aria-label="Breathing guide">
+          <button class="pill-btn active" data-breath="off" type="button">Enso Off</button>
+          <button class="pill-btn" data-breath="calm" type="button">Calm</button>
+          <button class="pill-btn" data-breath="sleep" type="button">Sleep</button>
+        </div>
+        <div class="pill-group" aria-label="Sleep timer">
+          <button class="pill-btn active" data-timer="0" type="button">Timer Off</button>
+          <button class="pill-btn" data-timer="15" type="button">15m</button>
+          <button class="pill-btn" data-timer="30" type="button">30m</button>
+          <button class="pill-btn" data-timer="60" type="button">60m</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tap to enter -->
+    <div id="enterOverlay" role="button" tabindex="0" aria-label="Tap to enter Temple of Zen">
+      <svg class="enter-enso" viewBox="0 0 100 100" fill="none" stroke="#e8e1d3" stroke-width="2.6" stroke-linecap="round">
+        <path d="M 68 20 A 34 34 0 1 0 82 54" />
+      </svg>
+      <h1 class="enter-title">Temple of Zen</h1>
+      <p class="enter-sub">A quiet window in the mountains</p>
+      <div class="enter-tap">Tap to enter</div>
+    </div>
+
+    <!-- Unlock modal mock -->
+    <div id="unlockModal" role="dialog" aria-modal="true" aria-labelledby="unlockTitle">
+      <div class="modal-card">
+        <div class="modal-kicker" id="modalWindowName">Rain Moss Garden</div>
+        <h2 class="modal-title" id="unlockTitle">Unlock the whole temple</h2>
+        <p class="modal-price">$7.99 / 7-day free trial</p>
+        <ul class="modal-list">
+          <li>• Moonlit Karesansui (Included)</li>
+          <li>• Rain Moss Garden &amp; Shishi-odoshi</li>
+          <li>• Tea Garden with Suikinkutsu</li>
+          <li>• Bamboo Grove in Rain</li>
+        </ul>
+        <button class="modal-primary" id="unlockConfirmBtn" type="button">Unlock All Windows (Prototype)</button>
+        <br />
+        <button class="modal-secondary" id="unlockCancelBtn" type="button">Not now</button>
+      </div>
+    </div>
+
+    <!-- Sleep timer dark screen -->
+    <div id="sleepCurtain"><span>Tap to wake</span></div>
+  </div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const SCENES = [
+        {
+          id: "karesansui",
+          name: "Moonlit Karesansui",
+          free: true,
+          ambient: ["audio/crickets.mp3", "audio/wind.mp3"],
+          ambientWeights: [0.72, 0.52],
+          occasional: "audio/distant_bell.mp3",
+          occasionalMinSec: 32,
+          occasionalMaxSec: 58,
+          occasionalVol: 0.42
+        },
+        {
+          id: "moss",
+          name: "Rain Moss Garden",
+          free: false,
+          ambient: ["audio/rain.mp3"],
+          ambientWeights: [0.82],
+          occasional: "audio/shishiodoshi.mp3",
+          occasionalMinSec: 22,
+          occasionalMaxSec: 40,
+          occasionalVol: 0.65
+        },
+        {
+          id: "suikinkutsu",
+          name: "Tea Garden with Suikinkutsu",
+          free: false,
+          ambient: ["audio/suikinkutsu.mp3", "audio/wind.mp3"],
+          ambientWeights: [0.82, 0.30],
+          occasional: null
+        },
+        {
+          id: "bamboo",
+          name: "Bamboo Grove in Rain",
+          free: false,
+          ambient: ["audio/rain.mp3", "audio/wind.mp3"],
+          ambientWeights: [0.76, 0.45],
+          occasional: "audio/bamboo_creak.mp3",
+          occasionalMinSec: 18,
+          occasionalMaxSec: 36,
+          occasionalVol: 0.48
+        }
+      ];
+
+      const STORAGE_UNLOCK_KEY = "temple_of_zen_unlocked_v1";
+      let unlocked = localStorage.getItem(STORAGE_UNLOCK_KEY) === "1";
+      let currentIndex = 0;
+      let pendingUnlockIndex = null;
+      let entered = false;
+
+      const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+      // Audio elements (Public Domain / original MP3s for reliable iOS Safari playback)
+      const audioPool = {};
+      const allPaths = [
+        "audio/crickets.mp3",
+        "audio/wind.mp3",
+        "audio/rain.mp3",
+        "audio/suikinkutsu.mp3",
+        "audio/distant_bell.mp3",
+        "audio/shishiodoshi.mp3",
+        "audio/bamboo_creak.mp3",
+        "audio/rin_bell.mp3",
+        "audio/bgm_zen.mp3"
+      ];
+      for (const p of allPaths) {
+        const a = new Audio(p);
+        a.preload = "auto";
+        a.playsInline = true;
+        audioPool[p] = a;
+      }
+
+      const bgmAudio = audioPool["audio/bgm_zen.mp3"];
+      bgmAudio.loop = true;
+
+      let ambientMaster = 0.72;
+      let bgmMaster = 0.28;
+      let fadeMultiplier = 1.0;
+      let occasionalTimeout = null;
+      let shishiTriggerTime = -999;
+
+      // Web Audio fallback for Rin Bell if needed
+      let audioCtx = null;
+
+      function unlockAudioElements() {
+        for (const a of Object.values(audioPool)) {
+          try {
+            a.muted = true;
+            const pr = a.play();
+            if (pr && typeof pr.then === "function") {
+              pr.then(() => {
+                a.pause();
+                a.currentTime = 0;
+                a.muted = false;
+              }).catch(() => { a.muted = false; });
+            } else {
+              a.muted = false;
+            }
+          } catch (_) {
+            a.muted = false;
+          }
+        }
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC && !audioCtx) {
+          try { audioCtx = new AC(); } catch (_) {}
+        }
+      }
+
+      function applyVolumes() {
+        const scene = SCENES[currentIndex];
+        for (const p of ["audio/crickets.mp3", "audio/wind.mp3", "audio/rain.mp3", "audio/suikinkutsu.mp3"]) {
+          const a = audioPool[p];
+          const idx = scene.ambient.indexOf(p);
+          if (idx >= 0 && entered) {
+            a.loop = true;
+            a.volume = Math.max(0, Math.min(1, ambientMaster * scene.ambientWeights[idx] * fadeMultiplier));
+          } else {
+            a.volume = 0;
+          }
+        }
+        bgmAudio.volume = entered ? Math.max(0, Math.min(1, bgmMaster * 0.55 * fadeMultiplier)) : 0;
+      }
+
+      function playSceneAudio() {
+        if (!entered) return;
+        const scene = SCENES[currentIndex];
+        for (const p of ["audio/crickets.mp3", "audio/wind.mp3", "audio/rain.mp3", "audio/suikinkutsu.mp3"]) {
+          const a = audioPool[p];
+          if (scene.ambient.includes(p)) {
+            a.loop = true;
+            a.play().catch(() => {});
+          } else {
+            a.pause();
+          }
+        }
+        bgmAudio.play().catch(() => {});
+        applyVolumes();
+        scheduleOccasionalSound();
+      }
+
+      function scheduleOccasionalSound() {
+        if (occasionalTimeout) {
+          clearTimeout(occasionalTimeout);
+          occasionalTimeout = null;
+        }
+        const scene = SCENES[currentIndex];
+        if (!entered || !scene.occasional) return;
+        const waitMs = (scene.occasionalMinSec + Math.random() * (scene.occasionalMaxSec - scene.occasionalMinSec)) * 1000;
+        occasionalTimeout = setTimeout(() => {
+          if (!entered || SCENES[currentIndex].id !== scene.id) return;
+          const occ = audioPool[scene.occasional];
+          occ.currentTime = 0;
+          occ.volume = Math.max(0, Math.min(1, ambientMaster * scene.occasionalVol * fadeMultiplier));
+          occ.play().catch(() => {});
+          if (scene.id === "moss") {
+            shishiTriggerTime = performance.now();
+          }
+          scheduleOccasionalSound();
+        }, waitMs);
+      }
+
+      function ringRinBell() {
+        const ripple = document.getElementById("rinRipple");
+        ripple.classList.remove("ringing");
+        void ripple.offsetWidth;
+        ripple.classList.add("ringing");
+
+        const rin = audioPool["audio/rin_bell.mp3"];
+        rin.currentTime = 0;
+        rin.volume = Math.max(0.15, Math.min(1, 0.85 * fadeMultiplier));
+        rin.play().catch(() => {
+          // Pure Web Audio API harmonic fallback (>10s sustain)
+          if (!audioCtx) return;
+          if (audioCtx.state === "suspended") audioCtx.resume();
+          const now = audioCtx.currentTime;
+          const partials = [
+            [528, 0.24, 13.5],
+            [1058, 0.11, 10.5],
+            [1592, 0.06, 8.0],
+            [2180, 0.025, 5.5]
+          ];
+          for (const [freq, amp, dur] of partials) {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = "sine";
+            osc.frequency.setValueAtTime(freq, now);
+            gain.gain.setValueAtTime(0.0001, now);
+            gain.gain.linearRampToValueAtTime(amp, now + 0.025);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now);
+            osc.stop(now + dur + 0.1);
+          }
+        });
+      }
+
+      // UI references
+      const sceneCanvas = document.getElementById("sceneCanvas");
+      const sCtx = sceneCanvas.getContext("2d");
+      const ensoCanvas = document.getElementById("ensoCanvas");
+      const eCtx = ensoCanvas.getContext("2d");
+      const breathLabel = document.getElementById("breathLabel");
+      const clockTimeEl = document.getElementById("clockTime");
+      const sceneNameEl = document.getElementById("sceneName");
+      const lockBadgeEl = document.getElementById("lockBadge");
+      const dotsNav = document.getElementById("dotsNav");
+      const unlockModal = document.getElementById("unlockModal");
+      const modalWindowName = document.getElementById("modalWindowName");
+      const sleepCurtain = document.getElementById("sleepCurtain");
+
+      // Build scene dots
+      function renderDots() {
+        dotsNav.innerHTML = "";
+        SCENES.forEach((sc, idx) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "dot-btn" + (idx === currentIndex ? " active" : "") + (!sc.free && !unlocked ? " locked" : "");
+          btn.setAttribute("aria-label", sc.name);
+          btn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            selectScene(idx);
+          });
+          dotsNav.appendChild(btn);
+        });
+      }
+
+      function selectScene(idx) {
+        const target = SCENES[idx];
+        if (!target.free && !unlocked) {
+          pendingUnlockIndex = idx;
+          modalWindowName.textContent = target.name;
+          unlockModal.classList.add("open");
+          return;
+        }
+        currentIndex = idx;
+        sceneNameEl.textContent = target.name;
+        lockBadgeEl.style.display = "none";
+        renderDots();
+        playSceneAudio();
+        resetImmersionTimer();
+      }
+
+      document.getElementById("unlockConfirmBtn").addEventListener("click", () => {
+        unlocked = true;
+        localStorage.setItem(STORAGE_UNLOCK_KEY, "1");
+        unlockModal.classList.remove("open");
+        if (pendingUnlockIndex !== null) {
+          selectScene(pendingUnlockIndex);
+          pendingUnlockIndex = null;
+        } else {
+          renderDots();
+        }
+      });
+
+      document.getElementById("unlockCancelBtn").addEventListener("click", () => {
+        unlockModal.classList.remove("open");
+        pendingUnlockIndex = null;
+      });
+
+      // Enter overlay
+      const enterOverlay = document.getElementById("enterOverlay");
+      function handleEnter() {
+        if (entered) return;
+        entered = true;
+        unlockAudioElements();
+        enterOverlay.classList.add("hidden");
+        setTimeout(() => {
+          playSceneAudio();
+        }, 120);
+        resetImmersionTimer();
+      }
+      enterOverlay.addEventListener("click", handleEnter);
+
+      // Controls
+      document.getElementById("rinBtn").addEventListener("click", (e) => {
+        e.stopPropagation();
+        ringRinBell();
+        resetImmersionTimer();
+      });
+
+      document.getElementById("ambientSlider").addEventListener("input", (e) => {
+        ambientMaster = parseFloat(e.target.value);
+        applyVolumes();
+        resetImmersionTimer();
+      });
+
+      document.getElementById("bgmSlider").addEventListener("input", (e) => {
+        bgmMaster = parseFloat(e.target.value);
+        applyVolumes();
+        resetImmersionTimer();
+      });
+
+      // Immersion mode (5s)
+      let immersionTimer = null;
+      function resetImmersionTimer() {
+        document.body.classList.remove("immersed");
+        if (immersionTimer) clearTimeout(immersionTimer);
+        if (!entered) return;
+        immersionTimer = setTimeout(() => {
+          if (!unlockModal.classList.contains("open")) {
+            document.body.classList.add("immersed");
+          }
+        }, 5000);
+      }
+
+      document.addEventListener("pointerdown", () => {
+        if (sleepCurtain.classList.contains("active")) {
+          wakeFromSleepTimer();
+          return;
+        }
+        resetImmersionTimer();
+      });
+
+      // Swipe support to switch windows
+      let touchStartX = null;
+      let touchStartY = null;
+      document.addEventListener("touchstart", (e) => {
+        if (e.target.closest("input, button, .modal-card")) return;
+        touchStartX = e.touches[0].clientX;
+        touchStartY = e.touches[0].clientY;
+      }, { passive: true });
+
+      document.addEventListener("touchend", (e) => {
+        if (touchStartX === null) return;
+        const dx = e.changedTouches[0].clientX - touchStartX;
+        const dy = e.changedTouches[0].clientY - touchStartY;
+        touchStartX = null;
+        touchStartY = null;
+        if (Math.abs(dx) > 56 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+          const next = dx < 0
+            ? (currentIndex + 1) % SCENES.length
+            : (currentIndex - 1 + SCENES.length) % SCENES.length;
+          selectScene(next);
+        }
+      }, { passive: true });
+
+      // Clock
+      function updateClock() {
+        const now = new Date();
+        const hh = String(now.getHours()).padStart(2, "0");
+        const mm = String(now.getMinutes()).padStart(2, "0");
+        clockTimeEl.textContent = `${hh}:${mm}`;
+      }
+      updateClock();
+      setInterval(updateClock, 5000);
+
+      // Sleep timer (15 / 30 / 60m, 30s fade-out then dark screen)
+      let timerMinutes = 0;
+      let timerEndMs = 0;
+      let timerTick = null;
+
+      function setSleepTimer(mins) {
+        timerMinutes = mins;
+        if (timerTick) clearInterval(timerTick);
+        fadeMultiplier = 1.0;
+        applyVolumes();
+        document.querySelectorAll("[data-timer]").forEach((b) => {
+          b.classList.toggle("active", Number(b.dataset.timer) === mins);
+        });
+        if (mins <= 0) return;
+
+        timerEndMs = Date.now() + mins * 60 * 1000;
+        timerTick = setInterval(() => {
+          const remMs = timerEndMs - Date.now();
+          if (remMs <= 0) {
+            clearInterval(timerTick);
+            fadeMultiplier = 0;
+            applyVolumes();
+            Object.values(audioPool).forEach((a) => a.pause());
+            if (occasionalTimeout) clearTimeout(occasionalTimeout);
+            sleepCurtain.classList.add("active");
+          } else if (remMs <= 30000) {
+            fadeMultiplier = Math.max(0, remMs / 30000);
+            applyVolumes();
+          }
+        }, 500);
+      }
+
+      function wakeFromSleepTimer() {
+        sleepCurtain.classList.remove("active");
+        setSleepTimer(0);
+        playSceneAudio();
+        resetImmersionTimer();
+      }
+
+      document.querySelectorAll("[data-timer]").forEach((btn) => {
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          setSleepTimer(Number(btn.dataset.timer));
+          resetImmersionTimer();
+        });
+      });
+
+      // Enso Breathing Guide
+      let breathMode = "off"; // off | calm | sleep
+      let breathStart = 0;
+      let lastCompletedCycles = -1;
+
+      function setBreathMode(mode) {
+        breathMode = mode;
+        breathStart = performance.now();
+        lastCompletedCycles = -1;
+        document.querySelectorAll("[data-breath]").forEach((b) => {
+          b.classList.toggle("active", b.dataset.breath === mode);
+        });
+        if (mode === "off") {
+          breathLabel.style.opacity = "0";
+          eCtx.clearRect(0, 0, ensoCanvas.width, ensoCanvas.height);
+        }
+      }
+
+      document.querySelectorAll("[data-breath]").forEach((btn) => {
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          setBreathMode(btn.dataset.breath);
+          resetImmersionTimer();
+        });
+      });
+
+      // Time-of-day palette & lunar phase
+      function getTimePalette() {
+        const now = new Date();
+        const h = now.getHours() + now.getMinutes() / 60;
+        // 5-7 Dawn, 7-17 Day (soft morning light), 17-19 Dusk, 19-5 Night
+        if (h >= 5 && h < 7) {
+          return {
+            period: "dawn",
+            skyTop: "#1c2538",
+            skyBottom: "#687082",
+            hillFar: "#1a202d",
+            hillNear: "#121720",
+            glow: "rgba(235, 196, 158, 0.20)",
+            sandBase: "#8f8b82",
+            sandLine: "rgba(255, 250, 240, 0.16)",
+            mossBase: "#1e2e24",
+            moonVisible: 0.45
+          };
+        } else if (h >= 7 && h < 17) {
+          return {
+            period: "day",
+            skyTop: "#445466",
+            skyBottom: "#8a959c",
+            hillFar: "#38464d",
+            hillNear: "#263237",
+            glow: "rgba(244, 236, 218, 0.24)",
+            sandBase: "#a8a296",
+            sandLine: "rgba(50, 48, 42, 0.16)",
+            mossBase: "#2b4231",
+            moonVisible: 0.0
+          };
+        } else if (h >= 17 && h < 19) {
+          return {
+            period: "dusk",
+            skyTop: "#1a1c30",
+            skyBottom: "#5c4252",
+            hillFar: "#1a1826",
+            hillNear: "#12111a",
+            glow: "rgba(220, 148, 120, 0.24)",
+            sandBase: "#6e6864",
+            sandLine: "rgba(232, 220, 205, 0.18)",
+            mossBase: "#17241c",
+            moonVisible: 0.72
+          };
+        }
+        return {
+          period: "night",
+          skyTop: "#0a0e17",
+          skyBottom: "#172033",
+          hillFar: "#0f1522",
+          hillNear: "#090d14",
+          glow: "rgba(186, 206, 235, 0.16)",
+          sandBase: "#3c424d",
+          sandLine: "rgba(225, 232, 242, 0.18)",
+          mossBase: "#0f1c16",
+          moonVisible: 1.0
+        };
+      }
+
+      // Accurate lunar phase age (0..1, 0=new, 0.5=full)
+      function getLunarPhase() {
+        const synodic = 29.53058867;
+        const ref = Date.UTC(2000, 0, 6, 18, 14, 0);
+        const days = (Date.now() - ref) / 86400000;
+        return ((days % synodic) + synodic) % synodic / synodic;
+      }
+
+      function drawMoon(ctx, x, y, r, alpha) {
+        if (alpha <= 0.02) return;
+        const phase = getLunarPhase();
+        ctx.save();
+        ctx.globalAlpha = alpha;
+
+        // Soft halo
+        const halo = ctx.createRadialGradient(x, y, r * 0.4, x, y, r * 3.8);
+        halo.addColorStop(0, "rgba(236, 234, 224, 0.22)");
+        halo.addColorStop(1, "rgba(236, 234, 224, 0)");
+        ctx.fillStyle = halo;
+        ctx.beginPath();
+        ctx.arc(x, y, r * 3.8, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Moon disc with phase shadow
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.clip();
+
+        ctx.fillStyle = "#ebe6d8";
+        ctx.fillRect(x - r, y - r, r * 2, r * 2);
+
+        // Dark side overlay based on phase
+        const illum = 0.5 * (1 - Math.cos(phase * Math.PI * 2));
+        if (illum < 0.98) {
+          ctx.fillStyle = "rgba(12, 16, 26, 0.88)";
+          const waxing = phase < 0.5;
+          const k = Math.cos(phase * Math.PI * 2); // 1 at new, -1 at full
+          ctx.beginPath();
+          if (waxing) {
+            ctx.arc(x, y, r, Math.PI * 0.5, Math.PI * 1.5, false);
+            ctx.ellipse(x, y, Math.abs(k) * r, r, 0, Math.PI * 1.5, Math.PI * 0.5, k < 0);
+          } else {
+            ctx.arc(x, y, r, -Math.PI * 0.5, Math.PI * 0.5, false);
+            ctx.ellipse(x, y, Math.abs(k) * r, r, 0, Math.PI * 0.5, -Math.PI * 0.5, k < 0);
+          }
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      // Particle pools for rain & ripples
+      const raindrops = Array.from({ length: 110 }, () => ({
+        x: Math.random(),
+        y: Math.random(),
+        len: 14 + Math.random() * 22,
+        speed: 0.45 + Math.random() * 0.45,
+        alpha: 0.08 + Math.random() * 0.16
+      }));
+
+      const ripples = Array.from({ length: 7 }, (_, i) => ({
+        x: 0.25 + Math.random() * 0.5,
+        y: 0.68 + Math.random() * 0.22,
+        t: i / 7
+      }));
+
+      function resizeCanvases() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        sceneCanvas.width = Math.floor(w * dpr);
+        sceneCanvas.height = Math.floor(h * dpr);
+        ensoCanvas.width = Math.floor(w * dpr);
+        ensoCanvas.height = Math.floor(h * dpr);
+        sCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        eCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      window.addEventListener("resize", resizeCanvases);
+      resizeCanvases();
+
+      function drawMountains(ctx, w, h, pal) {
+        // Far ridge
+        ctx.fillStyle = pal.hillFar;
+        ctx.beginPath();
+        ctx.moveTo(0, h * 0.62);
+        ctx.quadraticCurveTo(w * 0.22, h * 0.42, w * 0.48, h * 0.53);
+        ctx.quadraticCurveTo(w * 0.76, h * 0.36, w, h * 0.52);
+        ctx.lineTo(w, h);
+        ctx.lineTo(0, h);
+        ctx.closePath();
+        ctx.fill();
+
+        // Near ridge
+        ctx.fillStyle = pal.hillNear;
+        ctx.beginPath();
+        ctx.moveTo(0, h * 0.66);
+        ctx.quadraticCurveTo(w * 0.30, h * 0.54, w * 0.62, h * 0.61);
+        ctx.quadraticCurveTo(w * 0.85, h * 0.50, w, h * 0.62);
+        ctx.lineTo(w, h);
+        ctx.lineTo(0, h);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      function drawKaresansui(ctx, w, h, t, pal) {
+        drawMountains(ctx, w, h, pal);
+        drawMoon(ctx, w * 0.76, h * 0.22, Math.min(w, h) * 0.045, pal.moonVisible);
+
+        // White sand courtyard
+        const sandY = h * 0.62;
+        const sandGrad = ctx.createLinearGradient(0, sandY, 0, h);
+        sandGrad.addColorStop(0, pal.sandBase);
+        sandGrad.addColorStop(1, pal.hillNear);
+        ctx.fillStyle = sandGrad;
+        ctx.fillRect(0, sandY, w, h - sandY);
+
+        // Raked wave lines
+        ctx.strokeStyle = pal.sandLine;
+        ctx.lineWidth = 1.3;
+        for (let y = sandY + 14; y < h - 10; y += 13) {
+          ctx.beginPath();
+          for (let x = 0; x <= w; x += 24) {
+            const wave = Math.sin(x * 0.015 + y * 0.03) * 3.5;
+            if (x === 0) ctx.moveTo(x, y + wave);
+            else ctx.lineTo(x, y + wave);
+          }
+          ctx.stroke();
+        }
+
+        // Concentric sand ripples around rocks
+        const rocks = [
+          { x: w * 0.32, y: h * 0.76, rx: 34, ry: 22 },
+          { x: w * 0.38, y: h * 0.78, rx: 18, ry: 12 },
+          { x: w * 0.68, y: h * 0.81, rx: 26, ry: 16 }
+        ];
+        for (const rk of rocks) {
+          for (let ring = 1; ring <= 4; ring++) {
+            ctx.beginPath();
+            ctx.ellipse(rk.x, rk.y + 4, rk.rx + ring * 14, (rk.ry + ring * 8) * 0.68, 0, 0, Math.PI * 2);
+            ctx.strokeStyle = pal.sandLine;
+            ctx.stroke();
+          }
+        }
+        // Rocks
+        for (const rk of rocks) {
+          ctx.fillStyle = "#161a20";
+          ctx.beginPath();
+          ctx.ellipse(rk.x, rk.y, rk.rx, rk.ry, -0.08, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = "rgba(44, 68, 50, 0.55)";
+          ctx.beginPath();
+          ctx.ellipse(rk.x - rk.rx * 0.25, rk.y + rk.ry * 0.35, rk.rx * 0.5, rk.ry * 0.32, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      function drawMossGarden(ctx, w, h, t, pal, dt) {
+        drawMountains(ctx, w, h, pal);
+        drawMoon(ctx, w * 0.24, h * 0.20, Math.min(w, h) * 0.038, pal.moonVisible * 0.6);
+
+        // Rolling moss mounds
+        ctx.fillStyle = pal.mossBase;
+        ctx.beginPath();
+        ctx.moveTo(0, h * 0.65);
+        ctx.quadraticCurveTo(w * 0.28, h * 0.54, w * 0.55, h * 0.64);
+        ctx.quadraticCurveTo(w * 0.82, h * 0.56, w, h * 0.66);
+        ctx.lineTo(w, h);
+        ctx.lineTo(0, h);
+        ctx.closePath();
+        ctx.fill();
+
+        // Dark pond surface in foreground
+        ctx.fillStyle = "rgba(8, 13, 18, 0.68)";
+        ctx.beginPath();
+        ctx.ellipse(w * 0.45, h * 0.84, w * 0.42, h * 0.14, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Shishi-odoshi bamboo rocker on right
+        const baseX = w * 0.78;
+        const baseY = h * 0.76;
+        const elapsed = (t - shishiTriggerTime) / 1000;
+        let angle = -0.18;
+        if (elapsed >= 0 && elapsed < 3.0) {
+          angle = -0.18 + Math.sin(Math.min(1, elapsed / 1.5) * Math.PI) * 0.48;
+        }
+        ctx.save();
+        ctx.strokeStyle = "#3b4732";
+        ctx.lineWidth = 6;
+        ctx.beginPath();
+        ctx.moveTo(baseX, baseY + 34);
+        ctx.lineTo(baseX, baseY - 12);
+        ctx.stroke();
+
+        ctx.translate(baseX, baseY - 8);
+        ctx.rotate(reduceMotion ? -0.18 : angle);
+        ctx.strokeStyle = "#566644";
+        ctx.lineWidth = 9;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(-48, 0);
+        ctx.lineTo(42, 0);
+        ctx.stroke();
+        ctx.restore();
+
+        drawRainAndRipples(ctx, w, h, dt);
+      }
+
+      function drawSuikinkutsu(ctx, w, h, t, pal, dt) {
+        drawMountains(ctx, w, h, pal);
+
+        // Tea garden ground
+        ctx.fillStyle = pal.mossBase;
+        ctx.fillRect(0, h * 0.60, w, h * 0.40);
+
+        // Stepping stones (tobi-ishi)
+        const stones = [
+          [w * 0.22, h * 0.86, 36, 16],
+          [w * 0.34, h * 0.79, 30, 14],
+          [w * 0.44, h * 0.73, 26, 12]
+        ];
+        for (const [sx, sy, rx, ry] of stones) {
+          ctx.fillStyle = "#262b30";
+          ctx.beginPath();
+          ctx.ellipse(sx, sy, rx, ry, 0.1, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Tsukubai stone basin
+        const bx = w * 0.60;
+        const by = h * 0.72;
+        ctx.fillStyle = "#1d2228";
+        ctx.beginPath();
+        ctx.ellipse(bx, by + 16, 62, 34, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#0e151f";
+        ctx.beginPath();
+        ctx.ellipse(bx, by, 44, 18, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Bamboo water spout & droplet
+        ctx.strokeStyle = "#4f5e3f";
+        ctx.lineWidth = 7;
+        ctx.beginPath();
+        ctx.moveTo(bx + 76, by - 36);
+        ctx.lineTo(bx + 8, by - 26);
+        ctx.stroke();
+
+        if (!reduceMotion) {
+          const dropPhase = (t * 0.00055) % 1;
+          const dy = (by - 24) + dropPhase * 24;
+          ctx.fillStyle = "rgba(210, 228, 240, 0.7)";
+          ctx.beginPath();
+          ctx.arc(bx + 6, dy, 2.5, 0, Math.PI * 2);
+          ctx.fill();
+
+          const ringR = dropPhase * 34;
+          ctx.strokeStyle = `rgba(210, 228, 240, ${0.42 * (1 - dropPhase)})`;
+          ctx.lineWidth = 1.1;
+          ctx.beginPath();
+          ctx.ellipse(bx + 6, by, ringR, ringR * 0.42, 0, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+      }
+
+      function drawBambooGrove(ctx, w, h, t, pal, dt) {
+        drawMountains(ctx, w, h, pal);
+        drawMoon(ctx, w * 0.68, h * 0.24, Math.min(w, h) * 0.04, pal.moonVisible * 0.45);
+
+        const stalks = [
+          { x: 0.10, w: 10, depth: 0.35 },
+          { x: 0.18, w: 16, depth: 0.75 },
+          { x: 0.27, w: 8,  depth: 0.30 },
+          { x: 0.36, w: 14, depth: 0.60 },
+          { x: 0.56, w: 11, depth: 0.45 },
+          { x: 0.66, w: 18, depth: 0.85 },
+          { x: 0.77, w: 12, depth: 0.50 },
+          { x: 0.88, w: 15, depth: 0.72 }
+        ];
+        for (const st of stalks) {
+          const sway = reduceMotion ? 0 : Math.sin(t * 0.0007 + st.x * 10) * (6 * st.depth);
+          const x0 = w * st.x;
+          ctx.strokeStyle = `rgba(${Math.round(30 + st.depth * 32)}, ${Math.round(52 + st.depth * 42)}, ${Math.round(38 + st.depth * 24)}, ${0.4 + st.depth * 0.5})`;
+          ctx.lineWidth = st.w;
+          ctx.beginPath();
+          ctx.moveTo(x0, h);
+          ctx.quadraticCurveTo(x0 + sway * 0.5, h * 0.5, x0 + sway, 0);
+          ctx.stroke();
+
+          // Bamboo nodes
+          ctx.strokeStyle = "rgba(232, 225, 211, 0.10)";
+          ctx.lineWidth = 1.5;
+          for (let ny = h * 0.15; ny < h * 0.92; ny += h * 0.14) {
+            const nx = x0 + sway * (1 - ny / h);
+            ctx.beginPath();
+            ctx.moveTo(nx - st.w * 0.55, ny);
+            ctx.lineTo(nx + st.w * 0.55, ny);
+            ctx.stroke();
+          }
+        }
+        drawRainAndRipples(ctx, w, h, dt);
+      }
+
+      function drawRainAndRipples(ctx, w, h, dt) {
+        if (reduceMotion) return;
+        ctx.strokeStyle = "rgba(215, 226, 238, 0.22)";
+        ctx.lineWidth = 1;
+        for (const d of raindrops) {
+          d.y += d.speed * dt;
+          d.x -= d.speed * dt * 0.08;
+          if (d.y > 1.05) {
+            d.y = -0.05;
+            d.x = Math.random();
+          }
+          const rx = d.x * w;
+          const ry = d.y * h;
+          ctx.globalAlpha = d.alpha;
+          ctx.beginPath();
+          ctx.moveTo(rx, ry);
+          ctx.lineTo(rx - 2, ry + d.len);
+          ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+
+        for (const rp of ripples) {
+          rp.t += dt * 0.45;
+          if (rp.t > 1) {
+            rp.t = 0;
+            rp.x = 0.2 + Math.random() * 0.6;
+            rp.y = 0.72 + Math.random() * 0.2;
+          }
+          const rad = rp.t * 28;
+          ctx.strokeStyle = `rgba(220, 232, 240, ${0.24 * (1 - rp.t)})`;
+          ctx.beginPath();
+          ctx.ellipse(rp.x * w, rp.y * h, rad, rad * 0.36, 0, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+      }
+
+      // Draw Enso breathing circle
+      function drawEnso(now) {
+        if (breathMode === "off") return;
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        eCtx.clearRect(0, 0, w, h);
+
+        const inSec = 4;
+        const holdSec = breathMode === "sleep" ? 7 : 0;
+        const outSec = breathMode === "sleep" ? 8 : 6;
+        const cycleSec = inSec + holdSec + outSec;
+        const elapsed = (now - breathStart) / 1000;
+        const cycleNum = Math.floor(elapsed / cycleSec);
+
+        // Sleep mode: stop after 4 complete breaths
+        if (breathMode === "sleep" && cycleNum >= 4) {
+          setBreathMode("off");
+          return;
+        }
+
+        const pos = elapsed % cycleSec;
+        const cx = w * 0.5;
+        const cy = h * 0.46;
+        const radius = Math.min(w, h) * 0.16;
+
+        let progress = 1;
+        let alpha = 0.78;
+        let blurSpread = 0;
+        let label = "Breathe in";
+
+        if (pos < inSec) {
+          const p = pos / inSec;
+          // Fast start, soft deceleration at end
+          progress = 1 - Math.pow(1 - p, 2.8);
+          alpha = 0.25 + 0.62 * Math.min(1, p * 1.6);
+          label = "Breathe in";
+        } else if (pos < inSec + holdSec) {
+          const p = (pos - inSec) / holdSec;
+          progress = 1;
+          alpha = 0.87 - 0.08 * Math.sin(p * Math.PI);
+          label = "Hold";
+        } else {
+          const p = (pos - inSec - holdSec) / outSec;
+          progress = 1;
+          // Sumi ink diffuses & fades away gently
+          alpha = 0.85 * Math.pow(1 - p, 1.5);
+          blurSpread = p * 8;
+          label = "Breathe out";
+        }
+
+        if (breathLabel.textContent !== label) {
+          breathLabel.textContent = label;
+        }
+        breathLabel.style.opacity = String(Math.max(0, Math.min(1, alpha + 0.1)));
+
+        // Leave a small organic gap at the end (~335 deg total)
+        const startAng = -Math.PI * 0.68;
+        const maxArc = Math.PI * 1.86;
+        const currentArc = maxArc * progress;
+
+        eCtx.save();
+        eCtx.lineCap = "round";
+        const layers = blurSpread > 0.5 ? 3 : 2;
+        for (let l = 0; l < layers; l++) {
+          eCtx.beginPath();
+          eCtx.arc(cx, cy, radius + l * (blurSpread * 0.35), startAng, startAng + currentArc);
+          eCtx.strokeStyle = `rgba(232, 225, 211, ${alpha * (l === 0 ? 0.82 : 0.22)})`;
+          eCtx.lineWidth = (l === 0 ? 7.5 : 13 + blurSpread) * Math.min(1.2, Math.max(0.75, radius / 110));
+          eCtx.stroke();
+        }
+        eCtx.restore();
+      }
+
+      // Main animation loop
+      let lastFrame = performance.now();
+      function frame(now) {
+        const dt = Math.min(0.05, (now - lastFrame) / 1000);
+        lastFrame = now;
+
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        const pal = getTimePalette();
+
+        const skyGrad = sCtx.createLinearGradient(0, 0, 0, h * 0.72);
+        skyGrad.addColorStop(0, pal.skyTop);
+        skyGrad.addColorStop(1, pal.skyBottom);
+        sCtx.fillStyle = skyGrad;
+        sCtx.fillRect(0, 0, w, h);
+
+        const glow = sCtx.createRadialGradient(w * 0.5, h * 0.42, 10, w * 0.5, h * 0.42, Math.max(w, h) * 0.65);
+        glow.addColorStop(0, pal.glow);
+        glow.addColorStop(1, "rgba(0, 0, 0, 0)");
+        sCtx.fillStyle = glow;
+        sCtx.fillRect(0, 0, w, h);
+
+        const scene = SCENES[currentIndex];
+        if (scene.id === "karesansui") drawKaresansui(sCtx, w, h, now, pal);
+        else if (scene.id === "moss") drawMossGarden(sCtx, w, h, now, pal, dt);
+        else if (scene.id === "suikinkutsu") drawSuikinkutsu(sCtx, w, h, now, pal, dt);
+        else drawBambooGrove(sCtx, w, h, now, pal, dt);
+
+        drawEnso(now);
+        requestAnimationFrame(frame);
+      }
+
+      renderDots();
+      requestAnimationFrame(frame);
+    })();
+  </script>
+</body>
+</html>
