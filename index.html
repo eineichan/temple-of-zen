@@ -872,20 +872,20 @@
       ];
 
       const TRACKS = [
-        { title: "Zen Temple — Stillness", src: "audio/bgm_zen.mp3" },
-        { title: "Felt Piano — Autumn Window (60BPM)", src: "audio/bgm_piano.mp3" },
-        { title: "Bamboo Rain — Quiet Strings (60BPM)", src: "audio/bgm_bamboo.mp3" },
-        { title: "Celtic Wind — Harp & Flute (60BPM)", src: "audio/bgm_celtic.mp3" },
-        { title: "Snowy Onsen — Chill Warmth (62BPM)", src: "audio/bgm_onsen.mp3" }
+        { title: "Zen Temple — Stillness", src: "audio/bgm_zen.mp3?v=2" },
+        { title: "Felt Piano — Autumn Window (60BPM)", src: "audio/bgm_piano.mp3?v=2" },
+        { title: "Bamboo Rain — Quiet Strings (60BPM)", src: "audio/bgm_bamboo.mp3?v=2" },
+        { title: "Celtic Wind — Harp & Flute (60BPM)", src: "audio/bgm_celtic.mp3?v=2" },
+        { title: "Snowy Onsen — Wafu Celtic (60BPM)", src: "audio/bgm_onsen.mp3?v=2" }
       ];
 
       const AMBIENT_MAP = {
-        crickets: { name: "Crickets", src: "audio/crickets.mp3" },
-        rain: { name: "Rain", src: "audio/rain.mp3" },
-        stream: { name: "Stream", src: "audio/stream.mp3" },
-        wind: { name: "Wind", src: "audio/wind.mp3" },
-        suikinkutsu: { name: "Suikinkutsu", src: "audio/suikinkutsu.mp3" },
-        sea: { name: "Night Sea", src: "audio/sea.mp3" }
+        crickets: { name: "Crickets", src: "audio/crickets.mp3?v=2" },
+        rain: { name: "Rain", src: "audio/rain.mp3?v=2" },
+        stream: { name: "Stream", src: "audio/stream.mp3?v=2" },
+        wind: { name: "Wind", src: "audio/wind.mp3?v=2" },
+        suikinkutsu: { name: "Suikinkutsu", src: "audio/suikinkutsu.mp3?v=2" },
+        sea: { name: "Night Sea", src: "audio/sea.mp3?v=2" }
       };
 
       const STORAGE_UNLOCK_KEY = "temple_of_zen_unlocked_v1";
@@ -949,10 +949,91 @@
         return currentAmbMode;
       }
 
+      // Web Audio seamless loop engine for Nature ambience
+      const ambBuffers = {};
+      let ambGain = null;
+      let ambSource = null;
+      let activeAmbKey = null;
+      let ambLoadToken = 0;
+
+      function ensureAmbGain() {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        if (!audioCtx) {
+          try { audioCtx = new AC(); } catch (_) { return null; }
+        }
+        if (audioCtx.state === "suspended") {
+          audioCtx.resume().catch(() => {});
+        }
+        if (!ambGain) {
+          ambGain = audioCtx.createGain();
+          ambGain.gain.value = 0;
+          ambGain.connect(audioCtx.destination);
+        }
+        return ambGain;
+      }
+
+      function stopAmbWebAudio() {
+        if (ambSource) {
+          try { ambSource.stop(); } catch (_) {}
+          try { ambSource.disconnect(); } catch (_) {}
+          ambSource = null;
+        }
+        activeAmbKey = null;
+      }
+
+      async function playAmbSeamless(key) {
+        const info = AMBIENT_MAP[key];
+        if (!info) return;
+        const gain = ensureAmbGain();
+        if (!gain) {
+          // Fallback to HTMLAudioElement if Web Audio unavailable
+          if (!ambPlayer.src.endsWith(info.src)) ambPlayer.src = info.src;
+          ambPlayer.play().catch(() => {});
+          return;
+        }
+        if (activeAmbKey === key && ambSource) return;
+
+        const token = ++ambLoadToken;
+        stopAmbWebAudio();
+        ambPlayer.pause();
+
+        try {
+          let buf = ambBuffers[key];
+          if (!buf) {
+            const resp = await fetch(info.src);
+            const arr = await resp.arrayBuffer();
+            buf = await audioCtx.decodeAudioData(arr);
+            ambBuffers[key] = buf;
+          }
+          if (token !== ambLoadToken || !isPlaying || resolvedAmbientKey() !== key) return;
+          const srcNode = audioCtx.createBufferSource();
+          srcNode.buffer = buf;
+          srcNode.loop = true;
+          if (buf.duration > 0.4) {
+            srcNode.loopStart = 0.06;
+            srcNode.loopEnd = buf.duration - 0.06;
+          }
+          srcNode.connect(gain);
+          srcNode.start(0, buf.duration > 0.4 ? 0.06 : 0);
+          ambSource = srcNode;
+          activeAmbKey = key;
+          applyVolumes();
+        } catch (_) {
+          if (token !== ambLoadToken || !isPlaying || resolvedAmbientKey() !== key) return;
+          if (!ambPlayer.src.endsWith(info.src)) ambPlayer.src = info.src;
+          ambPlayer.play().catch(() => {});
+        }
+      }
+
       function applyVolumes() {
         bgmPlayer.volume = (entered && isPlaying && currentTrack !== -1) ? Math.max(0, Math.min(1, bgmMaster * fadeMultiplier)) : 0;
         const ak = resolvedAmbientKey();
-        ambPlayer.volume = (entered && isPlaying && ak !== "none") ? Math.max(0, Math.min(1, ambientMaster * fadeMultiplier)) : 0;
+        const targetAmbVol = (entered && isPlaying && ak !== "none") ? Math.max(0, Math.min(1, ambientMaster * fadeMultiplier)) : 0;
+        ambPlayer.volume = targetAmbVol;
+        if (ambGain && audioCtx) {
+          ambGain.gain.setTargetAtTime(targetAmbVol, audioCtx.currentTime, 0.05);
+        }
       }
 
       function updateStatusUI() {
@@ -990,15 +1071,17 @@
 
           const ak = resolvedAmbientKey();
           if (ak !== "none" && AMBIENT_MAP[ak]) {
-            const ambSrc = AMBIENT_MAP[ak].src;
-            if (!ambPlayer.src.endsWith(ambSrc)) ambPlayer.src = ambSrc;
-            ambPlayer.play().catch(() => {});
+            playAmbSeamless(ak);
           } else {
+            ambLoadToken++;
+            stopAmbWebAudio();
             ambPlayer.pause();
           }
           scheduleOccasionalSound();
         } else {
           bgmPlayer.pause();
+          ambLoadToken++;
+          stopAmbWebAudio();
           ambPlayer.pause();
           if (occasionalTimeout) {
             clearTimeout(occasionalTimeout);
