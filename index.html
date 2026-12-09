@@ -251,42 +251,43 @@
       pointer-events: auto;
       width: 100%;
       max-width: 840px;
-      height: 33dvh;
-      min-height: 224px;
-      max-height: 310px;
+      height: 44dvh;
+      min-height: 288px;
+      max-height: 410px;
       overflow-y: auto;
-      border-radius: 22px;
-      border: 1px solid rgba(240, 233, 220, 0.22);
-      background: rgba(12, 11, 16, 0.42);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-      padding: 11px 14px 12px;
+      border-radius: 24px;
+      border: 1px solid rgba(240, 233, 220, 0.24);
+      background: rgba(10, 9, 14, 0.22);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      padding: 13px 15px 14px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      gap: 8px;
-      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.88);
-      box-shadow: 0 18px 46px rgba(0, 0, 0, 0.45);
+      gap: 10px;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.94);
+      box-shadow: 0 18px 46px rgba(0, 0, 0, 0.35);
     }
 
     .dock-tabs {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
       gap: 6px;
-      padding: 3px;
-      border-radius: 14px;
-      background: rgba(240, 233, 220, 0.05);
-      border: 1px solid rgba(240, 233, 220, 0.10);
+      padding: 4px;
+      border-radius: 15px;
+      background: rgba(12, 11, 16, 0.24);
+      border: 1px solid rgba(240, 233, 220, 0.14);
     }
 
     .dock-tab {
       border: none;
       background: transparent;
       color: var(--washi-dim);
-      font-size: 13px;
-      font-weight: 500;
-      padding: 9px 10px;
-      border-radius: 11px;
+      font-size: 14px;
+      font-weight: 600;
+      min-height: 42px;
+      padding: 10px 10px;
+      border-radius: 12px;
       cursor: pointer;
       transition: background 0.2s ease, color 0.2s ease;
     }
@@ -453,24 +454,56 @@
       display: flex;
       flex-direction: column;
       align-items: stretch;
-      gap: 9px;
-      padding-top: 6px;
-      border-top: 1px solid rgba(240, 233, 220, 0.08);
+      gap: 10px;
+      padding-top: 8px;
+      border-top: 1px solid rgba(240, 233, 220, 0.14);
     }
 
     .slider-group {
       display: flex;
-      align-items: center;
-      gap: 10px;
-      font-size: 11px;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      color: var(--washi-dim);
+      flex-direction: column;
+      gap: 5px;
+      font-size: 12px;
+      letter-spacing: 0.06em;
+      color: var(--washi);
     }
 
-    .slider-group span {
-      width: 52px;
-      flex-shrink: 0;
+    .slider-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .slider-pct {
+      font-variant-numeric: tabular-nums;
+      color: var(--amber);
+      font-weight: 700;
+      font-size: 12.5px;
+    }
+
+    .slider-controls {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .vol-step {
+      border: 1px solid rgba(240, 233, 220, 0.26);
+      background: rgba(15, 13, 20, 0.34);
+      color: var(--washi);
+      border-radius: 9px;
+      min-width: 36px;
+      min-height: 34px;
+      padding: 5px 7px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: center;
+    }
+
+    .vol-step:active {
+      background: rgba(230, 188, 132, 0.28);
+      border-color: var(--amber);
     }
 
     input[type="range"] {
@@ -478,21 +511,22 @@
       appearance: none;
       width: 100%;
       flex: 1;
-      height: 5px;
-      background: rgba(240, 233, 220, 0.26);
+      height: 7px;
+      background: rgba(240, 233, 220, 0.30);
       border-radius: 999px;
       outline: none;
+      touch-action: pan-x;
     }
 
     input[type="range"]::-webkit-slider-thumb {
       -webkit-appearance: none;
       appearance: none;
-      width: 20px;
-      height: 20px;
+      width: 24px;
+      height: 24px;
       border-radius: 50%;
       background: var(--washi);
       cursor: pointer;
-      box-shadow: 0 0 8px rgba(0, 0, 0, 0.5);
+      box-shadow: 0 1px 8px rgba(0, 0, 0, 0.65);
     }
 
     /* Immersion mode (hide UI) */
@@ -696,18 +730,16 @@
         justify-content: flex-start;
       }
       .dock {
-        padding: 10px 12px 11px;
-        gap: 8px;
+        padding: 12px 13px 13px;
+        gap: 9px;
       }
       .row-label {
-        width: 44px;
+        width: 48px;
       }
       .chip {
-        padding: 5px 10px;
-        font-size: 11px;
-      }
-      input[type="range"] {
-        width: 68px;
+        padding: 9px 14px;
+        font-size: 13px;
+        min-height: 40px;
       }
     }
   </style>
@@ -804,14 +836,32 @@
         </div>
 
         <div class="sliders-row">
-          <label class="slider-group">
-            <span>Music</span>
-            <input id="bgmSlider" type="range" min="0" max="1" step="0.01" value="0.45" />
-          </label>
-          <label class="slider-group">
-            <span>Nature</span>
-            <input id="ambientSlider" type="range" min="0" max="1" step="0.01" value="0.68" />
-          </label>
+          <div class="slider-group">
+            <div class="slider-head">
+              <span>🎵 Music</span>
+              <span class="slider-pct" id="bgmPct">45%</span>
+            </div>
+            <div class="slider-controls">
+              <button class="vol-step" type="button" data-zen-vol="bgm" data-delta="-5">-5</button>
+              <button class="vol-step" type="button" data-zen-vol="bgm" data-delta="-1">-1</button>
+              <input id="bgmSlider" type="range" min="0" max="1" step="0.01" value="0.45" aria-label="Music volume" />
+              <button class="vol-step" type="button" data-zen-vol="bgm" data-delta="1">+1</button>
+              <button class="vol-step" type="button" data-zen-vol="bgm" data-delta="5">+5</button>
+            </div>
+          </div>
+          <div class="slider-group">
+            <div class="slider-head">
+              <span>🌿 Nature</span>
+              <span class="slider-pct" id="ambPct">68%</span>
+            </div>
+            <div class="slider-controls">
+              <button class="vol-step" type="button" data-zen-vol="amb" data-delta="-5">-5</button>
+              <button class="vol-step" type="button" data-zen-vol="amb" data-delta="-1">-1</button>
+              <input id="ambientSlider" type="range" min="0" max="1" step="0.01" value="0.68" aria-label="Nature volume" />
+              <button class="vol-step" type="button" data-zen-vol="amb" data-delta="1">+1</button>
+              <button class="vol-step" type="button" data-zen-vol="amb" data-delta="5">+5</button>
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -1099,14 +1149,54 @@
         }
       }
 
+      let bgmGainNode = null;
+      let bgmGraphReady = false;
+      let bgmGraphFailed = false;
+
+      function zenCurve(v) {
+        const clamped = Math.max(0, Math.min(1, v));
+        return clamped <= 0 ? 0 : Math.pow(clamped, 1.65);
+      }
+
+      function ensureBgmGraph() {
+        if (bgmGraphReady || bgmGraphFailed) return;
+        try {
+          if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+          const src = audioCtx.createMediaElementSource(bgmPlayer);
+          bgmGainNode = audioCtx.createGain();
+          src.connect(bgmGainNode);
+          bgmGainNode.connect(audioCtx.destination);
+          bgmGraphReady = true;
+        } catch (_) {
+          bgmGraphFailed = true;
+        }
+      }
+
       function applyVolumes() {
-        bgmPlayer.volume = (entered && isPlaying && currentTrack !== -1) ? Math.max(0, Math.min(1, bgmMaster * fadeMultiplier)) : 0;
+        const rawBgm = (entered && isPlaying && currentTrack !== -1) ? Math.max(0, Math.min(1, bgmMaster * fadeMultiplier)) : 0;
+        const effBgm = zenCurve(rawBgm);
+        if (bgmGraphReady && bgmGainNode && audioCtx) {
+          try {
+            bgmGainNode.gain.setTargetAtTime(effBgm, audioCtx.currentTime, 0.03);
+            bgmPlayer.volume = 1;
+          } catch (_) {
+            bgmPlayer.volume = effBgm;
+          }
+        } else {
+          bgmPlayer.volume = effBgm;
+        }
         const ak = resolvedAmbientKey();
-        const targetAmbVol = (entered && isPlaying && ak !== "none") ? Math.max(0, Math.min(1, ambientMaster * fadeMultiplier)) : 0;
+        const rawAmb = (entered && isPlaying && ak !== "none") ? Math.max(0, Math.min(1, ambientMaster * fadeMultiplier)) : 0;
+        const targetAmbVol = zenCurve(rawAmb);
         ambPlayer.volume = targetAmbVol;
         if (ambGain && audioCtx) {
-          ambGain.gain.setTargetAtTime(targetAmbVol, audioCtx.currentTime, 0.05);
+          ambGain.gain.setTargetAtTime(targetAmbVol, audioCtx.currentTime, 0.04);
         }
+        const bp = document.getElementById("bgmPct");
+        const ap = document.getElementById("ambPct");
+        if (bp) bp.textContent = `${Math.round(bgmMaster * 100)}%`;
+        if (ap) ap.textContent = `${Math.round(ambientMaster * 100)}%`;
       }
 
       function updateStatusUI() {
@@ -1135,6 +1225,7 @@
         if (!entered) return;
         if (isPlaying) {
           if (currentTrack !== -1) {
+            ensureBgmGraph();
             const targetSrc = TRACKS[currentTrack].src;
             if (!bgmPlayer.src.endsWith(targetSrc)) bgmPlayer.src = targetSrc;
             bgmPlayer.play().catch(() => {});
@@ -1353,16 +1444,54 @@
         if (immersionTimer) clearTimeout(immersionTimer);
       });
 
-      // Volume sliders (static comfortable size, no dynamic expansion)
+      const ZEN_VOL_KEY = "temple_zen_vol_v1";
+      function saveZenVol() {
+        try {
+          localStorage.setItem(ZEN_VOL_KEY, JSON.stringify({ bgm: bgmMaster, amb: ambientMaster }));
+        } catch (_) {}
+      }
+      try {
+        const savedVol = JSON.parse(localStorage.getItem(ZEN_VOL_KEY) || "null");
+        if (savedVol) {
+          if (typeof savedVol.bgm === "number") bgmMaster = Math.max(0, Math.min(1, savedVol.bgm));
+          if (typeof savedVol.amb === "number") ambientMaster = Math.max(0, Math.min(1, savedVol.amb));
+          document.getElementById("bgmSlider").value = bgmMaster.toFixed(2);
+          document.getElementById("ambientSlider").value = ambientMaster.toFixed(2);
+        }
+      } catch (_) {}
+      applyVolumes();
+
+      // Volume sliders & 1%/5% step buttons
       document.getElementById("bgmSlider").addEventListener("input", (e) => {
+        ensureBgmGraph();
         bgmMaster = parseFloat(e.target.value);
         applyVolumes();
+        saveZenVol();
         resetImmersionTimer();
       });
       document.getElementById("ambientSlider").addEventListener("input", (e) => {
         ambientMaster = parseFloat(e.target.value);
         applyVolumes();
+        saveZenVol();
         resetImmersionTimer();
+      });
+      document.querySelectorAll("[data-zen-vol]").forEach((btn) => {
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          const kind = btn.getAttribute("data-zen-vol");
+          const delta = parseInt(btn.getAttribute("data-delta"), 10) / 100;
+          if (kind === "bgm") {
+            ensureBgmGraph();
+            bgmMaster = Math.max(0, Math.min(1, Math.round((bgmMaster + delta) * 100) / 100));
+            document.getElementById("bgmSlider").value = bgmMaster.toFixed(2);
+          } else {
+            ambientMaster = Math.max(0, Math.min(1, Math.round((ambientMaster + delta) * 100) / 100));
+            document.getElementById("ambientSlider").value = ambientMaster.toFixed(2);
+          }
+          applyVolumes();
+          saveZenVol();
+          resetImmersionTimer();
+        });
       });
 
       // Breathing guide
