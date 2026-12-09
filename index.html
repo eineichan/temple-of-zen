@@ -1159,33 +1159,14 @@
       }
 
       function ensureBgmGraph() {
-        if (bgmGraphReady || bgmGraphFailed) return;
-        try {
-          if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-          if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
-          const src = audioCtx.createMediaElementSource(bgmPlayer);
-          bgmGainNode = audioCtx.createGain();
-          src.connect(bgmGainNode);
-          bgmGainNode.connect(audioCtx.destination);
-          bgmGraphReady = true;
-        } catch (_) {
-          bgmGraphFailed = true;
-        }
+        // Keep bgmPlayer on native <audio> so iOS Safari never drops or blocks audio.
       }
 
       function applyVolumes() {
         const rawBgm = (entered && isPlaying && currentTrack !== -1) ? Math.max(0, Math.min(1, bgmMaster * fadeMultiplier)) : 0;
         const effBgm = zenCurve(rawBgm);
-        if (bgmGraphReady && bgmGainNode && audioCtx) {
-          try {
-            bgmGainNode.gain.setTargetAtTime(effBgm, audioCtx.currentTime, 0.03);
-            bgmPlayer.volume = 1;
-          } catch (_) {
-            bgmPlayer.volume = effBgm;
-          }
-        } else {
-          bgmPlayer.volume = effBgm;
-        }
+        bgmPlayer.volume = effBgm;
+        bgmPlayer.muted = (effBgm <= 0.0001);
         const ak = resolvedAmbientKey();
         const rawAmb = (entered && isPlaying && ak !== "none") ? Math.max(0, Math.min(1, ambientMaster * fadeMultiplier)) : 0;
         const targetAmbVol = zenCurve(rawAmb);
